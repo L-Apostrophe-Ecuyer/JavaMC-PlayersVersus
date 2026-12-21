@@ -102,7 +102,10 @@ only when data loads): anything needing an `ItemStack` is a game test. A new gam
     them.
 - Textures and sounds made by script (`blight-art`, `watchling*`, `wolves`, `undead-animals`, `pale-villager`,
   `mushroom-mobs`, `staged-mushrooms`, `pale-wolf-howl`) need Pillow, numpy or ffmpeg. Their outputs are committed.
-- Language: `en_us` and `fr_fr` are the sources.
+- Language: `en_us` and `fr_fr` are the sources; the build writes the regional copies (en_au, en_ca, en_gb, en_za, en_ud,
+  fr_ca).
+- Textures are stored losslessly optimised (`oxipng -o max --strip safe`): run it on a new or edited texture. The three
+  the data generators write (cypress leaves, lemon, Sour) are left as they write them.
 
 ## Porting to a new version
 
