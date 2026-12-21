@@ -94,8 +94,9 @@ only when data loads): anything needing an `ItemStack` is a game test. A new gam
 
 - `data/players-versus` is the mod's own data. `data/minecraft` overrides vanilla's files (loot, worldgen, tags) or
   adds to its tags.
-- Data written by code (`src/datagen`, Fabric's data generation): every recipe, one line each in `VersusRecipes`, and
-  the advancements that unlock them, one line each in `RecipeUnlocks`. The build runs it (`runDatagen`, skipped when nothing changed) into `build/generated/datagen`, a resource set of its own
+- Data written by code (`src/datagen`, Fabric's data generation): every recipe, one line each in `VersusRecipes`, the
+  advancements that unlock them, one line each in `RecipeUnlocks`, and what blocks drop, in `VersusBlockLoot` (but the
+  tree blocks' and cypress leaves', written by `tools/`). The build runs it (`runDatagen`, skipped when nothing changed) into `build/generated/datagen`, a resource set of its own
   (`generated`) that the jar and every run include; none of it is committed.
 - Some data is written by generators in `tools/`. Each is run from the repository root, most with vanilla's extracted
   data as an argument, and each rewrites its outputs identically when nothing changed:
