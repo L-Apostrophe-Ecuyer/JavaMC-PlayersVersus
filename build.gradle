@@ -88,7 +88,9 @@ sourceSets {
 		resources.srcDir(file("build/generated/datagen"))
 	}
 }
-loom.mods.named("modid") { sourceSet sourceSets.generated }
+// Only its resources folder: it has no classes, and naming the empty classes folder makes the loader warn
+def generatedResources = files(sourceSets.generated.output.resourcesDir).builtBy("processGeneratedResources")
+loom.mods.named("modid") { modFiles.from(generatedResources) }
 tasks.named("runDatagen") {
 	inputs.files(sourceSets.main.output.classesDirs, sourceSets.client.output.classesDirs, sourceSets.datagen.output.classesDirs, sourceSets.datagen.resources)
 	outputs.dir(file("build/generated/datagen"))
@@ -98,7 +100,7 @@ tasks.named("runDatagen") {
 tasks.named("processGeneratedResources") { dependsOn "runDatagen" }
 tasks.named("jar") { from sourceSets.generated.output }
 tasks.withType(net.fabricmc.loom.task.RunGameTask).matching { it.name != "runDatagen" }.configureEach {
-	classpath(sourceSets.generated.output)
+	classpath(generatedResources)
 }
 
 // The worldgen gallery (WorldgenGallery, a client game test): -Ppv.gallery="biome:players-versus:tuscan_grove;at:0,0" makes
@@ -168,6 +170,9 @@ dependencies {
 
 test {
 	useJUnitPlatform()
+	// Some tests check files the data generator writes (ModResources)
+	dependsOn "runDatagen"
+	inputs.dir(file("build/generated/datagen"))
 	// Tests run the game's common code only; the client side would look for client classes that aren't on the test classpath.
 	systemProperty "fabric.side", "server"
 	testLogging {

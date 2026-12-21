@@ -26,7 +26,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class TagAuditTest {
 
-    private static final Path DATA = TagFiles.DATA, ASSETS = Path.of("src/main/resources/assets");
+    private static final Path ASSETS = Path.of("src/main/resources/assets");
     private static final String MOD = "players-versus";
     private static final Map<String, JsonObject> TAGS = TagFiles.mod();
 
@@ -104,10 +104,10 @@ class TagAuditTest {
                 if (!value.startsWith(MOD + ":")) continue;
                 String name = value.substring(MOD.length() + 1);
                 boolean exists = switch (registry) {
-                    case "block" -> Files.exists(ASSETS.resolve(MOD + "/blockstates/" + name + ".json"));
-                    case "item" -> Files.exists(ASSETS.resolve(MOD + "/items/" + name + ".json"));
+                    case "block" -> Files.exists(ModResources.find("assets/" + MOD + "/blockstates/" + name + ".json"));
+                    case "item" -> Files.exists(ModResources.find("assets/" + MOD + "/items/" + name + ".json"));
                     case "entity_type" -> names.has("entity." + MOD + "." + name);
-                    default -> Files.exists(DATA.resolve(MOD + "/" + registry + "/" + name + ".json"));
+                    default -> Files.exists(ModResources.find("data/" + MOD + "/" + registry + "/" + name + ".json"));
                 };
                 if (!exists) missing.add(id + ": " + value);
             }

@@ -10,5 +10,6 @@ public class VersusDataGenerator implements DataGeneratorEntrypoint {
         FabricDataGenerator.Pack pack = generator.createPack();
         pack.addProvider(VersusRecipes::new);
         pack.addProvider(VersusBlockLoot::new);
+        pack.addProvider(VersusModels::new);
     }
 }

@@ -4,6 +4,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import frootloops.versus.ModResources;
 import frootloops.versus.mod.environment.worldgen.TestGame;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -12,7 +13,6 @@ import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.Reader;
 import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.List;
 import javax.imageio.ImageIO;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -26,7 +26,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * come up in the Pale Grotto.
  */
 class PaleMobsTest {
-    private static final Path RESOURCES = Path.of("src/main/resources");
     private static final List<String> PALE_MOBS = List.of("pale_creeper", "pale_zombie", "pale_spider", "pale_wolf", "zombie_wolf");
 
     @BeforeAll
@@ -69,7 +68,7 @@ class PaleMobsTest {
      */
     @Test
     void thePaleWolfIsASkeleton() throws IOException {
-        BufferedImage skin = ImageIO.read(RESOURCES.resolve("assets/players-versus/textures/entity/pale_wolf.png").toFile());
+        BufferedImage skin = ImageIO.read(ModResources.find("assets/players-versus/textures/entity/pale_wolf.png").toFile());
         assertTrue(opaque(skin, 18, 20), "the first rib is missing");
         assertTrue(!opaque(skin, 18, 21) && !opaque(skin, 33, 23), "the rib cage has no gaps");
         for (int row = 20; row <= 28; row++) assertTrue(opaque(skin, 38, row), "the spine breaks at row " + row);
@@ -111,11 +110,11 @@ class PaleMobsTest {
     }
 
     private static void assertExists(String path) {
-        assertTrue(Files.isRegularFile(RESOURCES.resolve(path)), path + " is missing");
+        assertTrue(Files.isRegularFile(ModResources.find(path)), path + " is missing");
     }
 
     private static JsonObject read(String path) throws IOException {
-        try (Reader reader = Files.newBufferedReader(RESOURCES.resolve(path))) {
+        try (Reader reader = Files.newBufferedReader(ModResources.find(path))) {
             return JsonParser.parseReader(reader).getAsJsonObject();
         }
     }
