@@ -15,7 +15,8 @@
 - The grassy wetlands (PvBiomeLayout: the drier part of the warm swamp): an open wet meadow, the swamp's underground, its
   marsh drier and greener, few oaks, tall grass, reeds and flowers all over.
 - The mangrove marsh (the mangrove swamp's rim and drier part): mud flats and grass, small mangroves and jungle bushes.
-- The mangrove swamp's own file (data/minecraft, so every world type): vanilla's, its foliage a clear green like the marsh's.
+- The swamp's and the mangrove swamp's own changes (every world type) are VanillaBiomes's, in Java: the swamp's marsh,
+  waterlogged leaves after its trees and the clearings; the mangrove swamp's foliage, MANGROVE_FOLIAGE.
 - The waterlogged leaves: clumps of persistent, waterlogged leaves in the top layer of the swamps' pools (oak in the swamp and
   the grassy wetlands, spruce and now and then birch in the cold swamp), after the biome's trees and placed by their noise.
 """
@@ -122,14 +123,6 @@ def placed_file(name):
 
 
 def swamp():
-    path = os.path.join(DATA, "minecraft", "worldgen", "biome", "swamp.json")
-    with open(path) as file:
-        biome = json.load(file)
-    plants = [f for f in biome["features"][VEGETATION] if f not in [f"{MOD}:swamp_patch_vegetation", f"{MOD}:marsh", LEAVES] + MARSH_CLEARINGS]
-    trees = plants.index(f"{MOD}:trees_swamp")
-    biome["features"][VEGETATION] = [f"{MOD}:marsh"] + plants[:trees + 1] + [LEAVES] + MARSH_CLEARINGS + plants[trees + 1:]
-    write_json("minecraft/worldgen/biome/swamp.json", biome)
-
     # The small mangrove's ground ring: gray mud only, as the marsh's wettest ring
     path = os.path.join(DATA, MOD, "worldgen", "feature", "swamp_small_mangrove.json")
     with open(path) as file:
@@ -211,15 +204,8 @@ def mangrove_marsh(vanilla):
                transition.noise_trees(f"{MOD}:trees_mangrove_marsh", ratio=8, offset=0.1, max_water=3))
 
 
-# The mangrove swamp's leaves, and the marsh beside it: a clear green in place of vanilla's yellow-brown #8db127
+# The mangrove swamp's leaves (VanillaBiomes), and the marsh beside it: a clear green in place of vanilla's yellow-brown #8db127
 MANGROVE_FOLIAGE = "#62a83e"
-
-
-def mangrove_swamp(vanilla):
-    """Vanilla's mangrove swamp, its foliage colour the marsh's (the only change; it applies to every world type)."""
-    biome = transition.biome(vanilla, "minecraft:mangrove_swamp")
-    biome["effects"]["foliage_color"] = MANGROVE_FOLIAGE
-    write_json("minecraft/worldgen/biome/mangrove_swamp.json", biome)
 
 
 def tags(vanilla):
@@ -248,7 +234,6 @@ def main(vanilla):
     cold_swamp(vanilla)
     grassy_wetlands(vanilla)
     mangrove_marsh(vanilla)
-    mangrove_swamp(vanilla)
     waterlogged_leaves()
     tags(vanilla)
     transition.prune_all()

@@ -83,7 +83,9 @@ only when data loads): anything needing an `ItemStack` is a game test. A new gam
 - The mod's feature types are in `worldgen/features`: marsh, mud patches, mushroom rings, stalactites, pool geysers.
   Rocks (`worldgen/rocks`) are drawn from templates: noise, voxels, light painted from above.
 - Placement filters `players_versus_world` and `rock_ground` keep a feature to this world type.
-- `data/minecraft/worldgen/...` overrides vanilla's files for every world type, not only this one.
+- `VanillaBiomes` changes eight of vanilla's biomes for every world type, not only this one, with one Fabric biome
+  modification (`players-versus:0_vanilla_biomes`). Fabric applies a phase's modifications in order of id path, so
+  that one runs first and the spawns and features others add land on top of it.
 - Debugging: `/pvwg probe` (what the generator thinks of where you stand), `/pvwg bench <radius>`, `/pvwg rock <id>`;
   headless `runWorldgenSmoke` and its census.
 

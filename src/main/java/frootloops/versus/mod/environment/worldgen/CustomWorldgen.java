@@ -94,6 +94,7 @@ public class CustomWorldgen {
         Registry.register(BuiltInRegistries.FEATURE_TYPE, ROCK_ID, RockFeature.CODEC);
         Registry.register(BuiltInRegistries.PLACEMENT_MODIFIER_TYPE, ROCK_GROUND_ID, RockGroundFilter.CODEC);
         Registry.register(BuiltInRegistries.PLACEMENT_MODIFIER_TYPE, PV_WORLD_ID, PvWorldFilter.CODEC);
+        VanillaBiomes.register();
         BiomeModifications.create(Identifier.fromNamespaceAndPath(VersusMod.MOD_ID, "no_mushrooms_in_the_nether"))
                 .add(ModificationPhase.REMOVALS, BiomeSelectors.foundInTheNether(), context -> {
                     for (ResourceKey<PlacedFeature> mushrooms : OVERWORLD_MUSHROOMS) {

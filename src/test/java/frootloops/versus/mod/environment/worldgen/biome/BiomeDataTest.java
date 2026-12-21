@@ -19,7 +19,6 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -81,15 +80,18 @@ class BiomeDataTest {
      */
     @Test
     void theSwampsFloatWaterloggedLeavesAfterTheirTreesAndByTheirNoise() throws IOException {
+        // The swamp's own list is VanillaBiomes's (FabricHooksGameTest checks it in the game): its leaves' placement here
         String[][] swamps = {
-                {"minecraft/worldgen/biome/swamp.json", "trees_swamp", "waterlogged_leaves"},
+                {null, "trees_swamp", "waterlogged_leaves"},
                 {"players-versus/worldgen/biome/grassy_wetlands.json", "trees_grassy_wetlands", "waterlogged_leaves_wetlands"},
                 {"players-versus/worldgen/biome/cold_swamp.json", "trees_cold_swamp", "waterlogged_leaves_cold"}};
         for (String[] swamp : swamps) {
             String trees = "players-versus:" + swamp[1], leaves = "players-versus:" + swamp[2];
-            List<String> plants = vegetation(swamp[0]);
-            assertTrue(plants.contains(leaves), swamp[0] + " doesn't list " + leaves + ": " + plants);
-            assertTrue(plants.indexOf(leaves) > plants.indexOf(trees), swamp[0] + " lists " + leaves + " before its trees: " + plants);
+            if (swamp[0] != null) {
+                List<String> plants = vegetation(swamp[0]);
+                assertTrue(plants.contains(leaves), swamp[0] + " doesn't list " + leaves + ": " + plants);
+                assertTrue(plants.indexOf(leaves) > plants.indexOf(trees), swamp[0] + " lists " + leaves + " before its trees: " + plants);
+            }
             assertTrue(placedFeatureExists(leaves), leaves + " has no placed feature");
             JsonObject treeNoise = read(DATA.resolve("players-versus/worldgen/placed_feature/" + swamp[1] + ".json")).getAsJsonArray("placement").get(0).getAsJsonObject();
             JsonObject leafNoise = read(DATA.resolve("players-versus/worldgen/placed_feature/" + swamp[2] + ".json")).getAsJsonArray("placement").get(0).getAsJsonObject();
@@ -202,18 +204,6 @@ class BiomeDataTest {
                 assertTrue(plants.indexOf(undergrowth) > grown, name + " has no " + undergrowth + " after its trees: " + plants);
             }
         }
-    }
-
-    /** The mangrove swamp's foliage is a clear green in place of vanilla's yellow-brown one: the only thing its file changes. */
-    @Test
-    void theMangroveSwampKeepsVanillasFileButForItsGreenerFoliage() throws IOException {
-        JsonObject ours = read(DATA.resolve("minecraft/worldgen/biome/mangrove_swamp.json")), theirs = vanilla("minecraft/worldgen/biome/mangrove_swamp.json");
-        String greener = ours.getAsJsonObject("effects").get("foliage_color").getAsString(), original = theirs.getAsJsonObject("effects").get("foliage_color").getAsString();
-        assertNotEquals(original, greener, "the foliage colour is vanilla's");
-        int rgb = Integer.parseInt(greener.substring(1), 16);
-        assertTrue((rgb >> 8 & 255) - (rgb >> 16 & 255) >= 50, greener + " isn't a clear green: green must lead red by 50");
-        ours.getAsJsonObject("effects").addProperty("foliage_color", original);
-        assertEquals(theirs, ours, "the mangrove swamp changes more than its foliage colour");
     }
 
     /** Whether the biome tag (its file's path) holds the biome, as the game merges the mod's file with its own. */
