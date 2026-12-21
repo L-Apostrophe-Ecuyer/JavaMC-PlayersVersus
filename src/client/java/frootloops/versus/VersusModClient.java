@@ -11,6 +11,7 @@ import frootloops.versus.mod.items_and_effects.blight.PaleSight;
 import frootloops.versus.mod.mobs.hostile.end.WatchlingLureView;
 import frootloops.versus.mod.mobs.hostile.end.WatchlingStatic;
 import frootloops.versus.mod.items_and_effects.inventory.HotbarRefill;
+import frootloops.versus.mod.items_and_effects.inventory.InventoryButtons;
 import frootloops.versus.mod.players.building.ClientPlacement;
 import frootloops.versus.mod.environment.ClientTopples;
 import frootloops.versus.mod.environment.CustomBlocksClient;
@@ -53,6 +54,7 @@ public class VersusModClient implements ClientModInitializer {
 		ClientTopples.register();
 		ClientPlacement.register();
 		HotbarRefill.register();
+		InventoryButtons.register();
 		ContainersClient.register();
 
 		ParticleProviderRegistry.getInstance().register(CustomSpecialEffects.SPARKS_PARTICLE, SparksParticle.Factory::new);

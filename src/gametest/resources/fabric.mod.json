@@ -30,7 +30,8 @@
       "frootloops.versus.gametest.FabricHooksGameTest"
     ],
     "fabric-client-gametest": [
-      "frootloops.versus.gametest.client.WorldgenGallery"
+      "frootloops.versus.gametest.client.WorldgenGallery",
+      "frootloops.versus.gametest.client.InventoryButtonsClientTest"
     ]
   },
   "depends": {
