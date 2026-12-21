@@ -1,5 +1,7 @@
 package frootloops.versus.mixin.mobs.hostile.overworld;
 
+import com.llamalad7.mixinextras.sugar.Local;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import frootloops.versus.mod.environment.WorldTime;
 import frootloops.versus.mod.mobs.hostile.overworld.crawling.GripState;
@@ -41,6 +43,7 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Overwrite;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -98,6 +101,8 @@ public class SpiderMixin extends Monster implements SurfaceCrawler {
         return super.getBaseExperienceReward(world);
     }
 
+    // Overwrite, not an injection: the effect roll has the mod's odds (hard, full moon, deep) and comes before the size and speed variants; vanilla's own roll would draw randomness first.
+    @Overwrite
     @Override
     @Nullable
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor world, DifficultyInstance difficulty, EntitySpawnReason spawnReason, @Nullable SpawnGroupData entityData) {
@@ -280,10 +285,9 @@ public class SpiderMixin extends Monster implements SurfaceCrawler {
         return this.isBaby() ? 0.85F : 1.3F;
     }
 
-    @Override
-    public void makeStuckInBlock(BlockState state, Vec3 multiplier) {
-        if (!(state.getBlock() instanceof WebBlock)) {
-            super.makeStuckInBlock(state, multiplier);
-        }
+    /** Spiders walk through every web, not only cobwebs. */
+    @ModifyExpressionValue(method = "makeStuckInBlock", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/state/BlockState;is(Ljava/lang/Object;)Z"))
+    private boolean playersVersus$anyWeb(boolean original, @Local(argsOnly = true) BlockState state) {
+        return original || state.getBlock() instanceof WebBlock;
     }
 }

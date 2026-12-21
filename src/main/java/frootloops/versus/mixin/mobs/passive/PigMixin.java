@@ -32,6 +32,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.Level;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Overwrite;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
@@ -63,6 +64,8 @@ public abstract class PigMixin extends Animal {
         else return false;
     }
 
+    // Overwrite, not an injection: pigs are tempted by their food only, not a carrot on a stick, and they fight zombies and root about; an injection would have to take vanilla's tempt goal out again.
+    @Overwrite
     @Override
     public void registerGoals() {
         this.goalSelector.addGoal(0, new FloatGoal(this));

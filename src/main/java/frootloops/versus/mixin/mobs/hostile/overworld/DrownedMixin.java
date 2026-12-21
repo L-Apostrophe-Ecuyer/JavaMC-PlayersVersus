@@ -1,6 +1,9 @@
 package frootloops.versus.mixin.mobs.hostile.overworld;
 
 
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import frootloops.versus.mod.items_and_effects.brewing.CustomPotions;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.RegistryAccess;
@@ -88,12 +91,11 @@ public abstract class DrownedMixin extends Zombie {
         this.setPose(this.isSwimming() && !this.isPassenger() ? Pose.SWIMMING : Pose.STANDING);
     }
 
-    @Nullable
-    @Override
-    public SpawnGroupData finalizeSpawn(ServerLevelAccessor world, DifficultyInstance difficulty, EntitySpawnReason spawnReason, @Nullable SpawnGroupData entityData) {
+    /** Drowned notice players from further away. */
+    @Inject(method = "finalizeSpawn", at = @At("HEAD"))
+    private void playersVersus$followRange(ServerLevelAccessor world, DifficultyInstance difficulty, EntitySpawnReason spawnReason, @Nullable SpawnGroupData entityData, CallbackInfoReturnable<SpawnGroupData> cir) {
         AttributeInstance followRange = this.getAttributes().getInstance(Attributes.FOLLOW_RANGE);
         if (followRange != null) followRange.setBaseValue(32.0d);
-        return super.finalizeSpawn(world, difficulty, spawnReason, entityData);
     }
 
     // Drowned#travel moved to travelInWater in 26.3.

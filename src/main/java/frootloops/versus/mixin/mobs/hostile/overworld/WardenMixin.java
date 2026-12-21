@@ -341,6 +341,8 @@ public class WardenMixin extends Monster {
      *  This allows us to nerf their ranged attacks and target tracking to make it a lot
      *  more dangerous and interesting to fight one of these things.
      */
+    // Overwrite, not an injection: arrows decide whether vanilla's runs at all, and anger follows every hit, landed or not.
+    @Overwrite
     @Override
     public boolean hurtServer(ServerLevel world, DamageSource source, float amount) {
         boolean hasReceivedDamage = false, mightReceiveDamage = true;

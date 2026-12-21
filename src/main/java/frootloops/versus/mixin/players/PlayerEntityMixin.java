@@ -47,6 +47,7 @@ import net.minecraft.world.level.block.ShulkerBoxBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Overwrite;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -104,6 +105,8 @@ public abstract class PlayerEntityMixin extends LivingEntity {
         );
     }
 
+    // Overwrite, not an injection: the mod's difficulty scaling, waking and eating interruption sit between vanilla's checks; this copies them and must be compared with vanilla's on each update.
+    @Overwrite
     @Override
     public boolean hurtServer(ServerLevel world, DamageSource source, float amount) {
         if (this.isInvulnerableTo(world, source)) return false;
@@ -276,6 +279,8 @@ public abstract class PlayerEntityMixin extends LivingEntity {
 
 
     // Upon death, important items take much longer to despawn! And players that killed another player get dibs on the loot, as well.
+    // Overwrite, not an injection: every item drops with the mod's lifetimes, and cursed items vanish first; vanilla's would drop them all before.
+    @Overwrite
     @Override
     public void dropEquipment(ServerLevel world) {
         super.dropEquipment(world);

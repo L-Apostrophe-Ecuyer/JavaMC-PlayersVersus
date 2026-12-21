@@ -9,6 +9,7 @@ import net.minecraft.world.entity.boss.enderdragon.phases.DragonPhaseInstance;
 import net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase;
 import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Overwrite;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -25,6 +26,8 @@ public abstract class ChargingPlayerPhaseMixin extends AbstractDragonPhaseInstan
 		super(dragonIn);
 	}
 
+	// Overwrite, not an injection: the end of a charge asks DragonManager whether to charge again; vanilla's always leaves the phase.
+	@Overwrite
 	@Override
 	public void doServerTick(ServerLevel world) {
 		if (this.targetLocation == null) {
@@ -52,8 +55,4 @@ public abstract class ChargingPlayerPhaseMixin extends AbstractDragonPhaseInstan
 		callback.setReturnValue(24f);
 	}
 
-	@Override
-	public EnderDragonPhase<? extends DragonPhaseInstance> getPhase() {
-		return EnderDragonPhase.CHARGING_PLAYER;
-	}
 }

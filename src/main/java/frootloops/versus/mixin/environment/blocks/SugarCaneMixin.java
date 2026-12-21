@@ -18,6 +18,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.material.FluidState;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Overwrite;
 
 /**
  * Sugar cane grows a block at a time, and each block looks like its growth stage, its age
@@ -51,6 +52,8 @@ public abstract class SugarCaneMixin extends Block {
         return Blocks.SUGAR_CANE.defaultBlockState();
     }
 
+    // Overwrite, not an injection: growth is another algorithm (sky light paces it, the top piece only grows when grown), not a step added to vanilla's.
+    @Overwrite
     @Override
     public void randomTick(BlockState state, ServerLevel world, BlockPos pos, RandomSource random) {
         int age = state.getValue(BlockStateProperties.AGE_15);
@@ -69,6 +72,8 @@ public abstract class SugarCaneMixin extends Block {
         }
     }
 
+    // Overwrite, not an injection: the rule both narrows vanilla's (a cane only holds a cane when fully grown) and widens it (mud and clay, water further away).
+    @Overwrite
     @Override
     public boolean canSurvive(BlockState state, LevelReader world, BlockPos pos) {
         BlockPos blockPosDown = pos.below();

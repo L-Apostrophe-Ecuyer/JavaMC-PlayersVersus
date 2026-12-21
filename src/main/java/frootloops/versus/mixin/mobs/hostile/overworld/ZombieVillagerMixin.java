@@ -30,6 +30,7 @@ import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Overwrite;
 import org.spongepowered.asm.mixin.Shadow;
 
 import java.util.UUID;
@@ -59,6 +60,8 @@ public abstract class ZombieVillagerMixin extends Zombie {
         return false;
     }
 
+    // Overwrite, not an injection: the cure is a golden apple alone, and more apples hasten it; vanilla's needs weakness and starts once.
+    @Overwrite
     @Override
     public InteractionResult mobInteract(Player player, InteractionHand hand) {
         ItemStack itemStack = player.getItemInHand(hand);

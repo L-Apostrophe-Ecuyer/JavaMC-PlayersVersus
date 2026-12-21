@@ -26,6 +26,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Overwrite;
 
 
 @Mixin(PotionItem.class)
@@ -35,6 +36,8 @@ public abstract class PotionBottleUsageMixin extends Item {
         super(settings);
     }
 
+    // Overwrite, not an injection: a water bottle also wets clay, and wetting has the mod's own sound, particles and stat: vanilla's whole mud branch is replaced.
+    @Overwrite
     @Override
     public InteractionResult useOn(UseOnContext context) {
         Level world = context.getLevel();

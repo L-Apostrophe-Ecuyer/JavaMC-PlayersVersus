@@ -87,9 +87,9 @@ public abstract class AnvilScreenMixin extends ItemCombinerScreen<AnvilMenu> {
         this.player = player;
     }
 
-    @Override
-    public void containerTick() {
-        super.containerTick();
+    /** The empty slots cycle through icons for what the tool in the first slot can take. */
+    @Inject(method = "containerTick", at = @At("TAIL"))
+    private void playersVersus$cycleSlotIcons(CallbackInfo ci) {
         ItemStack toolStack = this.menu.getSlot(0).getItem();
         if(toolStack.isEmpty()) {
             emptySlotRepairTextures.clear();

@@ -12,6 +12,7 @@ import net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Overwrite;
 import org.spongepowered.asm.mixin.Shadow;
 
 @Mixin(DragonStrafePlayerPhase.class)
@@ -29,6 +30,8 @@ public abstract class StrafePlayerPhaseMixin extends AbstractDragonPhaseInstance
 		super(dragonIn);
 	}
 
+	// Overwrite, not an injection: strafing is the mod's own (its aim, its fireballs, DragonManager choosing what follows); vanilla's loop shares little with it.
+	@Overwrite
 	@Override
 	public void doServerTick(ServerLevel world) {
 		if (this.attackTarget == null) {
@@ -95,6 +98,4 @@ public abstract class StrafePlayerPhaseMixin extends AbstractDragonPhaseInstance
 
 	@Shadow public abstract void begin();
 
-	@Override
-	public EnderDragonPhase<? extends DragonPhaseInstance> getPhase() { return EnderDragonPhase.STRAFE_PLAYER; }
 }

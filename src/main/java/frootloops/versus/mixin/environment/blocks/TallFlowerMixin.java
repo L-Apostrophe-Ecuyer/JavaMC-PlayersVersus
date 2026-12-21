@@ -1,5 +1,8 @@
 package frootloops.versus.mixin.environment.blocks;
 
+import org.spongepowered.asm.mixin.injection.ModifyArg;
+import org.spongepowered.asm.mixin.injection.At;
+import com.llamalad7.mixinextras.sugar.Local;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.BonemealSource;
 import net.minecraft.server.level.ServerLevel;
@@ -42,9 +45,9 @@ public abstract class TallFlowerMixin extends VegetationBlock implements Bonemea
         }
     }
 
-    @Override
-    public void performBonemeal(ServerLevel world, RandomSource random, BlockPos pos, BlockState state, BonemealSource source) {
-        if(state.is(Blocks.ROSE_BUSH)) TallFlowerBlock.popResource((Level)world, pos, new ItemStack(Items.POPPY));
-        else TallFlowerBlock.popResource((Level)world, pos, new ItemStack(this));
+    /** Bone meal on a rose bush gives a poppy, not another bush. */
+    @ModifyArg(method = "performBonemeal", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/TallFlowerBlock;popResource(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/item/ItemStack;)V"), index = 2)
+    private ItemStack playersVersus$poppy(ItemStack stack, @Local(argsOnly = true) BlockState state) {
+        return state.is(Blocks.ROSE_BUSH) ? new ItemStack(Items.POPPY) : stack;
     }
 }

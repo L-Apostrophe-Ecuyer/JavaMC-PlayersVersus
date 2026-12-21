@@ -21,6 +21,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.Level;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Overwrite;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
@@ -34,6 +35,8 @@ public abstract class SheepMixin extends Animal implements Shearable {
         super(entityType, world);
     }
 
+    // Overwrite, not an injection: sheep run from players, and every goal from there on moves down a priority and some change speed or food: an injection would remove and re-add most of vanilla's list.
+    @Overwrite
     @Override
     public void registerGoals() {
         eatBlockGoal = new EatBlockGoal(this);

@@ -18,6 +18,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Overwrite;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Constant;
@@ -77,6 +78,8 @@ public abstract class ZombieMixin extends Monster {
     }
 
 
+    // Overwrite, not an injection: zombies are armed from the mod's own table (worn tools by depth); vanilla's draws randomness first.
+    @Overwrite
     @Override
     public void populateDefaultEquipmentSlots(RandomSource random, DifficultyInstance localDifficulty) {
         super.populateDefaultEquipmentSlots(random, localDifficulty);

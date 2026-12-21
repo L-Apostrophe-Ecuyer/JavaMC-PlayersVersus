@@ -21,6 +21,7 @@ import net.minecraft.world.item.ProjectileItem;
 import net.minecraft.world.item.ThrowablePotionItem;
 import net.minecraft.world.level.Level;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Overwrite;
 
 
 @Mixin(ThrowablePotionItem.class)
@@ -54,6 +55,8 @@ public abstract class ThrowablePotionItemMixin extends PotionItem implements Pro
         return ItemUseAnimation.BOW;
     }
 
+    // Overwrite, not an injection: potions are thrown on release now (see releaseUsing): vanilla's instant throw must not run at all.
+    @Overwrite
     @Override
     public InteractionResult use(Level world, Player user, InteractionHand hand) {
         user.startUsingItem(hand);

@@ -30,6 +30,9 @@ import net.minecraft.world.phys.shapes.Shapes;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(Phantom.class)
 public abstract class PhantomMixin extends Mob {
@@ -75,9 +78,9 @@ public abstract class PhantomMixin extends Mob {
         return this.hurtTime == 0;
     }
 
-    @Nullable
-    @Override
-    public SpawnGroupData finalizeSpawn(ServerLevelAccessor world, DifficultyInstance difficulty, EntitySpawnReason spawnReason, @Nullable SpawnGroupData entityData) {
+    /** Phantoms spawn high, glide through blocks, and are frailer and weaker than vanilla's; set after vanilla's own anchor and size. */
+    @Inject(method = "finalizeSpawn", at = @At("RETURN"))
+    private void playersVersus$revamp(ServerLevelAccessor world, DifficultyInstance difficulty, EntitySpawnReason spawnReason, @Nullable SpawnGroupData entityData, CallbackInfoReturnable<SpawnGroupData> cir) {
         this.moveControl = new PhantomMoveControlRevamp((Phantom) ((Object)this));
         this.anchorPoint = this.blockPosition().above(16);
         this.noPhysics = true;
@@ -92,8 +95,6 @@ public abstract class PhantomMixin extends Mob {
         if (instanceDmg != null) {
             instanceDmg.setBaseValue(4.0D);
         }
-
-        return super.finalizeSpawn(world, difficulty, spawnReason, entityData);
     }
 
     @Override

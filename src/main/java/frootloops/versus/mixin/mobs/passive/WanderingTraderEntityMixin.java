@@ -32,6 +32,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
 import org.apache.commons.lang3.tuple.Pair;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Overwrite;
 
 import java.util.ArrayList;
 
@@ -44,6 +45,8 @@ public abstract class WanderingTraderEntityMixin extends AbstractVillager implem
 
     private int experience = 0;
 
+    // Overwrite, not an injection: the trade tables are the mod's own, with buy offers; vanilla's pick would draw randomness first.
+    @Overwrite
     @Override
     protected void updateTrades(ServerLevel level) {
         MerchantOffers tradeOfferList = this.getOffers();

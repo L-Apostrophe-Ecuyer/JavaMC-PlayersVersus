@@ -26,6 +26,7 @@ import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Overwrite;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -53,6 +54,8 @@ public abstract class AnvilCostMixin extends ItemCombinerMenu {
         super(type, syncId, playerInventory, context, forgingSlotsManager);
     }
 
+    // Overwrite, not an injection: the rule itself changes (a free result may be taken; vanilla demands a cost above 0), and it is one line either way.
+    @Overwrite
     @Override
     public boolean mayPickup(Player player, boolean present) {
         return (player.getAbilities().instabuild || player.experienceLevel >= this.cost.get()) && !resultSlots.getItem(0).isEmpty();
