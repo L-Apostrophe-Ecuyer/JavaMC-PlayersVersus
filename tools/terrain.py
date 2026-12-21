@@ -7,7 +7,7 @@ Vanilla's offset and factor are splines of continentalness, erosion and the ridg
 to 0.58 (the points at 0.45 and 0.55 are its plateau): the ground about 22 blocks higher and the factor, which sets how
 much the 3D base noise shows, from 4.7 to 6.3 down to 1.4 to 1.8, so overhangs and floating pieces. The bump is vanilla's
 "windswept" terrain, in every humidity and temperature. Here it belongs to the 3D-noise zone only (spec
-docs/superpowers/specs/2026-11-12-noise-terrain-zone-design.md):
+the noise terrain zone's design, in git history):
 
     offset and factor = lerp(players-versus:overworld/noise_zone, plain, shattered)
 

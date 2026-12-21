@@ -39,3 +39,6 @@ replay_*.log
 *.hprof
 *.jfr
 __pycache__/
+
+# The game writes its log here when run from the project
+logs/

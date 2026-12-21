@@ -17,8 +17,6 @@ Minecraft 26.4 (snapshot 4), Mojang's names, Fabric Loader 0.20, Fabric API 0.16
 | `tools/gallery.sh @<absolute path to shots file> <out dir>` | The real client under a virtual display, screenshots of what the shots ask for (see `WorldgenGallery` for the shot kinds; `tools/gallery-*.txt` are ready-made) |
 | `tools/rock-preview.sh` | Renders a rock formation to a PNG without the game |
 
-Running the game writes to the tracked `logs/latest.log`: restore it after a run (`git checkout logs/latest.log`).
-
 Unit tests start the game's registries through `TestGame.start()` but cannot make item stacks (components are bound
 only when data loads): anything needing an `ItemStack` is a game test. A new game test class is listed in
 `src/gametest/resources/fabric.mod.json`. Known failures on the base: `BlightTest.theShakeBeginsBeforeItsFullAndPeaksWhenItIs`,

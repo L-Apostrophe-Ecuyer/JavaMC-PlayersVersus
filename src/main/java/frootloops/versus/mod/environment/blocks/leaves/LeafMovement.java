@@ -17,7 +17,7 @@ import net.minecraft.world.phys.shapes.EntityCollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 
 /**
- * Moving through leaves, like scaffolding you can push through ({@code docs/superpowers/specs/2026-10-18-leaf-overhaul-design.md}).
+ * Moving through leaves, like scaffolding you can push through (the leaf overhaul's design, in git history).
  * Living things other than animals and spiders go through leaves, slowed the deeper they are in them; with leaves at
  * their feet they climb holding jump and sink holding sneak; a leaf they're above holds them, unless they're sneaking,
  * gliding or falling onto it from higher than 2.5 blocks; and a fall through leaves counts only as far as the speed it

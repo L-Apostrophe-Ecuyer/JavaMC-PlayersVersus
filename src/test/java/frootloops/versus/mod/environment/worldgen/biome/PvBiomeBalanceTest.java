@@ -21,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * The layout's balance in a real world's climate: seed 1234, this mod's noise router evaluated by the game
  * ({@link WorldgenTestData}), a grid every {@value #STEP} blocks over 22.4 km a side. How much of the world each biome takes,
  * and which biomes border which (a border is two grid neighbours of different biomes). The numbers the refinement pass
- * started from (spec docs/superpowers/specs/2026-11-13-refinement-pass-design.md) are in the assertions' messages.
+ * started from (the refinement pass's spec, in git history) are in the assertions' messages.
  */
 class PvBiomeBalanceTest {
 

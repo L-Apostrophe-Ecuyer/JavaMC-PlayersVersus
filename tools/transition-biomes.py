@@ -154,7 +154,7 @@ BIOMES = {
 
 
 # The refinement pass: the transitions of the most common borders, sub-biomes of the forest and the plains, and the pale
-# garden's neighbours (spec docs/superpowers/specs/2026-11-13-refinement-pass-design.md)
+# garden's neighbours (the refinement pass's spec, in git history)
 BIOMES.update({
     "forest_edge": {
         "neighbours": ["minecraft:plains", "minecraft:forest"],

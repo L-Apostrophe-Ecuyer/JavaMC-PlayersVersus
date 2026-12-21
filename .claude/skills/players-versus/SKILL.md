@@ -16,8 +16,6 @@ type, the generators in `tools/`, and the porting checklist. The README says wha
     ./gradlew runWorldgenSmoke -Ppv.acceptEula=true   # worldgen benchmark and maps
     tools/gallery.sh @/absolute/path/shots.txt out/   # real client screenshots (xvfb)
 
-After any game run, restore the tracked `logs/latest.log` (`git checkout logs/latest.log`) and delete `logs/*.log.gz`.
-
 ## Rules
 
 - Tunables go in `VersusSettings`. New mixins go in `players-versus.mixins.json` or the client one, or they do nothing.
