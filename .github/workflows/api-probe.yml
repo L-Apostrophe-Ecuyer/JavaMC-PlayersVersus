@@ -1,6 +1,7 @@
 # API probe for the port to Minecraft 26.x: lists the classes of a Minecraft version's client jar (unobfuscated since
 # 26.1, so these are Mojang's names) and prints the member signatures (javap -p -s: names, types and descriptors, no
-# code) of the classes named in .github/api-probe.txt, so the port can be written against the real API.
+# code) of the classes the mod imports and its mixins target (mixin-check.py imports), so the port can be written against
+# the real API.
 #
 # Push a commit whose message contains [api]. The output is a base64 tar.xz, split between the print jobs' logs.
 
@@ -53,10 +54,9 @@ jobs:
           wc -l probe/out/fabric-classes.txt
           cp="probe/client.jar:$(ls probe/libs/*.jar | tr '\n' ':')$(ls probe/fabric/META-INF/jars/*.jar | tr '\n' ':')"
           touch probe/out/javap.txt
-          if [ -f .github/api-probe.txt ]; then
-            # One javap per 200 classes: it prints each class in turn and "Error: class not found" for missing ones.
-            grep -v '^\s*#' .github/api-probe.txt | grep -v '^\s*$' | xargs -n 200 javap -p -s -cp "$cp" >> probe/out/javap.txt 2>&1 || true
-          fi
+          # The classes the mod imports and its mixins target, from the sources. One javap per 200 classes: it prints
+          # each class in turn and "Error: class not found" for missing ones.
+          python3 .github/mixin-check.py imports src/main/java src/client/java | xargs -n 200 javap -p -s -cp "$cp" >> probe/out/javap.txt 2>&1 || true
           wc -l probe/out/javap.txt
       # With [api-all]: public and protected signatures of every class of the game and Fabric API, for looking up
       # the whole API offline.
@@ -68,14 +68,14 @@ jobs:
           cut -d' ' -f1 probe/out/fabric-classes.txt | sed 's|/|.|g' | grep -v '\$[0-9]' | grep '^net\.fabricmc\.fabric\.api\.' \
             | xargs -n 300 javap -protected -cp "$cp" > probe/out/fabric-api.txt 2>&1 || true
           wc -l probe/out/all.txt probe/out/fabric-api.txt
-      # With [api-calls]: for every method of the classes in .github/api-calls.txt (the mixin targets), the methods it
+      # With [api-calls]: for every method of the mixin targets (mixin-check.py targets), the methods it
       # calls, the fields it uses and the constants it loads, with counts (api-calls.py), to check the mixins' @At
       # targets. No code: the order of the instructions and the control flow are left out.
       - name: what the mixin targets' methods call
         if: contains(github.event.head_commit.message, '[api-calls]')
         run: |
           cp="probe/client.jar:$(ls probe/libs/*.jar | tr '\n' ':')$(ls probe/fabric/META-INF/jars/*.jar | tr '\n' ':')"
-          grep -v '^\s*#' .github/api-calls.txt | grep -v '^\s*$' | xargs -n 100 javap -c -p -cp "$cp" > probe/calls-raw.txt 2>&1 || true
+          python3 .github/mixin-check.py targets src/main/java src/client/java | xargs -n 100 javap -c -p -cp "$cp" > probe/calls-raw.txt 2>&1 || true
           python3 .github/api-calls.py probe/calls-raw.txt > probe/out/calls.txt
           rm probe/calls-raw.txt
           wc -l probe/out/calls.txt

@@ -2,9 +2,9 @@
 # so these are Mojang's names) and prints into each job's log what changed for this mod. No code is printed: member
 # signatures, call summaries (api-calls.py) and the game's own data and asset files.
 # - classes: the classes, data files and asset files added and removed, and the data and asset files changed.
-# - mixins: what each method of the mixin targets (.github/api-calls.txt) calls, reads, writes and loads, OLD against NEW.
+# - mixins: what each method of the mixin targets (mixin-check.py targets) calls, reads, writes and loads, OLD against NEW.
 #   An @Overwrite whose target's summary changed drops new vanilla behaviour without any error.
-# - signatures: the members (javap -p) of the classes the mod imports (.github/api-probe.txt), OLD against NEW.
+# - signatures: the members (javap -p) of the classes the mod imports (mixin-check.py imports), OLD against NEW.
 # - overrides: every vanilla file the mod replaces (src/main/resources/{data,assets}/minecraft), OLD against NEW: a
 #   changed one hides NEW's changes until it is merged.
 # - focus: what .github/api-focus.txt asks for, from NEW (see api-probe.yml for the kinds of line; here also
@@ -96,7 +96,7 @@ jobs:
       - name: members of the classes the mod imports, OLD against NEW
         run: |
           for v in old new; do
-            grep -v '^\s*#' .github/api-probe.txt | grep -v '^\s*$' | grep '^net\.minecraft\.' | xargs -n 200 javap -p -cp $v/client.jar 2>&1 \
+            python3 .github/mixin-check.py imports src/main/java src/client/java | xargs -n 200 javap -p -cp $v/client.jar 2>&1 \
               | grep -v '^Compiled from' > $v/members.txt || true
           done
           wc -l old/members.txt new/members.txt

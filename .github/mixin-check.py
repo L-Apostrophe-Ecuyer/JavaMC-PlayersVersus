@@ -2,6 +2,8 @@
 
 python3 mixin-check.py targets <source dirs...>
     Prints the binary names of every class a mixin targets.
+python3 mixin-check.py imports <source dirs...>
+    Prints the binary names of every Minecraft class the sources import, and every mixin target (api-probe's list).
 python3 mixin-check.py check <old dir> <new dir> <source dirs...>
     Each dir holds members.txt (javap -p -s of the targets) and calls.txt (api-calls.py of javap -c -p of the targets).
     Prints, per mixin, what a newer game breaks or changes: a missing target class, method, field or @At target, an
@@ -173,7 +175,28 @@ def count_of(lines, ref):
     return n
 
 
+def imports(dirs):
+    """Every net.minecraft class imported, as a binary name: packages are lower case, classes capitalised, so the first
+    capitalised part is the class and the parts after it are nested ($)."""
+    found = set()
+    for path in java_files(dirs):
+        for name in re.findall(r"^import\s+(net\.minecraft\.[\w.]+)\s*;", open(path, encoding="utf-8").read(), re.M):
+            parts = name.split(".")
+            first = next((i for i, part in enumerate(parts) if part[:1].isupper()), None)
+            if first is not None:
+                found.add(".".join(parts[:first + 1]) + "".join("$" + part for part in parts[first + 1:]))
+    return found
+
+
 def main():
+    if sys.argv[1] == "imports":
+        found = imports(sys.argv[2:])
+        for path in java_files(sys.argv[2:]):
+            parsed = parse_mixin(path)
+            if parsed:
+                found.update(parsed[0])
+        print("\n".join(sorted(found)))
+        return
     if sys.argv[1] == "targets":
         found = set()
         for path in java_files(sys.argv[2:]):
