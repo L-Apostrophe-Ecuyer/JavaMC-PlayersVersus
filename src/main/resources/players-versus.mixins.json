@@ -6,7 +6,6 @@
   "mixins": [
 
     "LivingEntityMixin",
-    "LivingEntityAccessor",
     "players.HungerManagerMixin",
     "players.PlayerEntityMixin",
     "players.SpecialMovementMixin",
@@ -16,12 +15,10 @@
     "items_and_effects.recipes.RecipeFileMixin",
     "items_and_effects.containers.AbstractContainerMenuShulkerMixin",
     "items_and_effects.containers.BundleContentsMixin",
-    "items_and_effects.containers.ItemContainerContentsAccessor",
     "items_and_effects.containers.ItemContainerContentsMixin",
     "items_and_effects.containers.ItemShulkerClicksMixin",
     "items_and_effects.containers.ItemShulkerTooltipMixin",
     "items_and_effects.containers.ItemStackShulkerTooltipMixin",
-    "items_and_effects.containers.ShulkerBoxBlockInvoker",
     "items_and_effects.blight.LivingEntityBlightMixin",
     "items_and_effects.blight.MobBlightAttackMixin",
     "items_and_effects.blight.ServerPlayerBlightedDeathMixin",
@@ -122,7 +119,6 @@
     "mobs.hostile.overworld.CreakingMixin",
     "mobs.hostile.overworld.CreeperMixin",
     "mobs.hostile.overworld.DrownedMixin",
-    "mobs.hostile.overworld.PhantomAccessor",
     "mobs.hostile.overworld.PhantomMixin",
     "mobs.hostile.overworld.PhantomSpawnerMixin",
     "mobs.hostile.overworld.SkeletonMixin",
@@ -147,10 +143,7 @@
     "mobs.passive.PigMixin",
     "mobs.passive.PolarBearMixin",
     "mobs.passive.TransportItemsBetweenContainersMixin",
-    "mobs.passive.AbstractHorseAccessor",
-    "mobs.passive.WolfAccessor",
     "mobs.passive.WolfHuntsPaleWolvesMixin",
-    "mobs.passive.AbstractVillagerAccessor",
     "mobs.passive.VillagerHostilesSensorMixin"
   ],
   "injectors": {

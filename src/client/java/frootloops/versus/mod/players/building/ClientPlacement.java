@@ -1,7 +1,6 @@
 package frootloops.versus.mod.players.building;
 
 import frootloops.versus.VersusSettings;
-import frootloops.versus.mixin.client.players.BlockItemInvoker;
 import frootloops.versus.mod.environment.blocks.LadderBlockItem;
 import frootloops.versus.mod.players.HandSelection;
 import frootloops.versus.mod.players.RayTraceHandler;
@@ -159,7 +158,7 @@ public final class ClientPlacement {
         if (!(stack.getItem() instanceof BlockItem item)) return null;
         BlockPlaceContext context = item.updatePlacementContext(new BlockPlaceContext(player, hand, stack, hit));
         if (context == null || !context.canPlace()) return null;
-        BlockState vanilla = ((BlockItemInvoker) item).playersVersus$getPlacementState(context);
+        BlockState vanilla = item.getPlacementState(context);
         if (vanilla == null) return null;
         if (!VersusSettings.QOL.DO_SMARTER_BLOCK_PLACING || player.isShiftKeyDown()) return new Choice(hit, context, vanilla, vanilla);
         Level level = player.level();
@@ -303,7 +302,7 @@ public final class ClientPlacement {
         try {
             BlockPlaceContext context = item.updatePlacementContext(new BlockPlaceContext(player, hand, stack, hit));
             if (context == null || !context.canPlace() || !context.getClickedPos().equals(pos)) return null;
-            return ((BlockItemInvoker) item).playersVersus$getPlacementState(context);
+            return item.getPlacementState(context);
         } finally {
             player.setYRot(y);
             player.setXRot(x);

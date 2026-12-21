@@ -3,3 +3,17 @@ accessible	method	net/minecraft/world/level/biome/OverworldBiomeBuilder	addBiome
 extendable	class	net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator
 accessible	method	net/minecraft/world/level/biome/BiomeGenerationSettings	<init>	(Lnet/minecraft/core/HolderSet;Ljava/util/List;)V
 accessible	class	net/minecraft/client/gui/Hud$HeartType
+accessible	field	net/minecraft/world/level/block/UntintedParticleLeavesBlock	leafParticle	Lnet/minecraft/core/particles/ParticleOptions;
+accessible	field	net/minecraft/world/inventory/ShulkerBoxMenu	container	Lnet/minecraft/world/Container;
+accessible	field	net/minecraft/client/gui/screens/recipebook/RecipeBookComponent	searchBox	Lnet/minecraft/client/gui/components/EditBox;
+accessible	field	net/minecraft/client/gui/screens/recipebook/RecipeBookComponent	recipeBookPage	Lnet/minecraft/client/gui/screens/recipebook/RecipeBookPage;
+accessible	method	net/minecraft/client/gui/screens/recipebook/RecipeBookComponent	tryPlaceRecipe	(Lnet/minecraft/client/gui/screens/recipebook/RecipeCollection;Lnet/minecraft/world/item/crafting/display/RecipeDisplayId;Z)Z
+accessible	method	net/minecraft/world/item/BlockItem	getPlacementState	(Lnet/minecraft/world/item/context/BlockPlaceContext;)Lnet/minecraft/world/level/block/state/BlockState;
+accessible	field	net/minecraft/client/renderer/LevelRenderer	levelRenderState	Lnet/minecraft/client/renderer/state/level/LevelRenderState;
+accessible	field	net/minecraft/world/entity/LivingEntity	jumping	Z
+accessible	method	net/minecraft/world/item/component/ItemContainerContents	<init>	(Ljava/util/List;)V
+accessible	method	net/minecraft/world/level/block/ShulkerBoxBlock	canOpen	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/entity/ShulkerBoxBlockEntity;)Z
+accessible	field	net/minecraft/world/entity/monster/Phantom	moveTargetPoint	Lnet/minecraft/world/phys/Vec3;
+accessible	field	net/minecraft/world/entity/animal/equine/AbstractHorse	owner	Lnet/minecraft/world/entity/EntityReference;
+accessible	field	net/minecraft/world/entity/npc/villager/AbstractVillager	offers	Lnet/minecraft/world/item/trading/MerchantOffers;
+accessible	method	net/minecraft/world/entity/animal/wolf/Wolf	setCollarColor	(Lnet/minecraft/world/item/DyeColor;)V

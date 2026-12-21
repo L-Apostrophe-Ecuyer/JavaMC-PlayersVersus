@@ -3,7 +3,6 @@ package frootloops.versus.mod.environment;
 import com.mojang.blaze3d.platform.NativeImage;
 import frootloops.versus.VersusMod;
 import frootloops.versus.VersusSettings;
-import frootloops.versus.mixin.client.players.LevelRendererAccessor;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Map;
@@ -65,7 +64,7 @@ public final class LeavesView implements HudElement {
     private void tick(Minecraft minecraft) {
         BlockState inside = null;
         if (VersusSettings.Leaves.DO_LEAVES_VIEW && minecraft.level != null && minecraft.player != null && !minecraft.player.isSpectator()) {
-            BlockPos camera = BlockPos.containing(((LevelRendererAccessor) minecraft.levelRenderer).playersVersus$levelRenderState().cameraRenderState.pos);
+            BlockPos camera = BlockPos.containing(minecraft.levelRenderer.levelRenderState.cameraRenderState.pos);
             BlockState state = minecraft.level.getBlockState(camera);
             if (state.getBlock() instanceof LeavesBlock) {
                 inside = state;

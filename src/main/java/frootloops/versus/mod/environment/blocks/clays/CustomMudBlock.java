@@ -1,7 +1,6 @@
 package frootloops.versus.mod.environment.blocks.clays;
 
 import frootloops.versus.VersusMod;
-import frootloops.versus.mixin.LivingEntityAccessor;
 import frootloops.versus.mod.environment.CustomDamageSources;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -55,7 +54,7 @@ public class CustomMudBlock extends MoistBlock {
             boolean canEntityBeDamaged = shouldDamage(world, livingEntity);
 
             // When an entity is jumping, they should be able to get out of the block, or at least stop falling:
-            if(((LivingEntityAccessor)livingEntity).isJumping())  {
+            if(livingEntity.jumping)  {
                 Vec3 velocity = entity.getDeltaMovement();
                 if(entity.isInLiquid()) {
                     entity.makeStuckInBlock(state, new Vec3(1.1, 1.0, 1.1));

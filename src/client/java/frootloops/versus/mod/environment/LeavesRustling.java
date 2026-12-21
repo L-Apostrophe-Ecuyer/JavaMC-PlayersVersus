@@ -1,6 +1,5 @@
 package frootloops.versus.mod.environment;
 
-import frootloops.versus.mixin.client.environment.visuals.UntintedParticleLeavesAccessor;
 import frootloops.versus.mod.environment.blocks.leaves.LeafMovement;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -143,7 +142,7 @@ public final class LeavesRustling {
 
     private static ParticleOptions leafParticle(ClientLevel level, BlockPos pos, BlockState leaves) {
         if (leaves.getBlock() instanceof UntintedParticleLeavesBlock untinted) {
-            return ((UntintedParticleLeavesAccessor) untinted).versus$getLeafParticle();
+            return untinted.leafParticle;
         }
         if (leaves.getBlock() instanceof TintedParticleLeavesBlock) {
             return ColorParticleOption.create(ParticleTypes.TINTED_LEAVES, level.getClientLeafTintColor(pos));

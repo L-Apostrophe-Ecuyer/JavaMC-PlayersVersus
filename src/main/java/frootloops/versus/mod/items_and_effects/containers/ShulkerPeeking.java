@@ -1,6 +1,5 @@
 package frootloops.versus.mod.items_and_effects.containers;
 
-import frootloops.versus.mixin.items_and_effects.containers.ShulkerBoxBlockInvoker;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -36,7 +35,7 @@ public final class ShulkerPeeking {
         if (!level.mayInteract(player, pos)) return Optional.empty();
         BlockState state = level.getBlockState(pos);
         if (!(state.getBlock() instanceof ShulkerBoxBlock) || !(level.getBlockEntity(pos) instanceof ShulkerBoxBlockEntity box)) return Optional.empty();
-        if (box.getLootTable() != null || !box.canOpen(player) || !ShulkerBoxBlockInvoker.playersVersus$canOpen(state, level, pos, box)) return Optional.empty();
+        if (box.getLootTable() != null || !box.canOpen(player) || !ShulkerBoxBlock.canOpen(state, level, pos, box)) return Optional.empty();
         return Optional.of(box);
     }
 

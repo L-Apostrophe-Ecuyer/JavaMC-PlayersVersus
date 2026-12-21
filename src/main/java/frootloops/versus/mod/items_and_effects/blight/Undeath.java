@@ -2,8 +2,6 @@ package frootloops.versus.mod.items_and_effects.blight;
 
 import frootloops.versus.VersusMod;
 import frootloops.versus.VersusSettings;
-import frootloops.versus.mixin.mobs.passive.AbstractHorseAccessor;
-import frootloops.versus.mixin.mobs.passive.WolfAccessor;
 import frootloops.versus.mod.items_and_effects.brewing.CustomStatusEffects;
 import frootloops.versus.mod.mobs.ModEntities;
 import frootloops.versus.mod.mobs.hostile.overworld.PaleVillagerEntity;
@@ -292,14 +290,14 @@ public final class Undeath {
     private static void keepWhatWasKept(Mob from, Mob into) {
         if (from instanceof AbstractHorse horse && into instanceof AbstractHorse undead) {
             undead.setTamed(horse.isTamed());
-            ((AbstractHorseAccessor) undead).setOwnerKept(horse.getOwnerReference());
+            undead.owner = horse.getOwnerReference();
         }
         if (from instanceof TamableAnimal tame && into instanceof TamableAnimal undead) {
             undead.setTame(tame.isTame(), true);
             undead.setOwnerReference(tame.getOwnerReference());
         }
         if (from instanceof Chicken chicken && into instanceof Chicken undead) undead.setChickenJockey(chicken.isChickenJockey());
-        if (from instanceof Wolf wolf && into instanceof Wolf undead) ((WolfAccessor) undead).playersVersus$setCollarColor(wolf.getCollarColor());
+        if (from instanceof Wolf wolf && into instanceof Wolf undead) undead.setCollarColor(wolf.getCollarColor());
     }
 
     /** The undead kind a mob with no pale form turns into when it dies fully blighted, or null if it just dies. */

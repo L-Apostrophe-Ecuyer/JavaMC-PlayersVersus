@@ -34,7 +34,7 @@ public abstract class ItemContainerContentsMixin implements SelectedSlot {
 
     @Override
     public ItemContainerContents playersVersus$withSelected(int slot) {
-        ItemContainerContents copy = ItemContainerContentsAccessor.playersVersus$create(this.items);
+        ItemContainerContents copy = new ItemContainerContents(this.items);
         ((ItemContainerContentsMixin) (Object) copy).playersVersus$selected = slot;
         return copy;
     }

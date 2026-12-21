@@ -2,8 +2,6 @@ package frootloops.versus.mod.players.building;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import frootloops.versus.VersusSettings;
-import frootloops.versus.mixin.client.players.GameRendererInvoker;
-import frootloops.versus.mixin.client.players.LevelRendererAccessor;
 import frootloops.versus.mod.players.HandPlan;
 import frootloops.versus.mod.players.HandSelection;
 import net.fabricmc.api.EnvType;
@@ -58,8 +56,8 @@ public final class PlacementPreview {
         Minecraft minecraft = Minecraft.getInstance();
         Preview preview = find(minecraft);
         if (preview == null || preview.shape.isEmpty()) return;
-        Vec3 camera = ((LevelRendererAccessor) minecraft.levelRenderer).playersVersus$levelRenderState().cameraRenderState.pos;
-        float width = ((GameRendererInvoker) minecraft.gameRenderer).playersVersus$gameRenderState().windowRenderState.appropriateLineWidth;
+        Vec3 camera = minecraft.levelRenderer.levelRenderState.cameraRenderState.pos;
+        float width = minecraft.gameRenderer.gameRenderState().windowRenderState.appropriateLineWidth;
         PoseStack poseStack = context.poseStack();
         SubmitNodeCollector collector = context.submitNodeCollector();
         poseStack.pushPose();

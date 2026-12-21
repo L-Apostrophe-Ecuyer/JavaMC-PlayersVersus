@@ -82,7 +82,7 @@ public abstract class RecipeBookPageMixin implements RecipeBookPopups {
         ContextMap context = SlotDisplayContext.fromLevel(this.minecraft.level);
         List<RecipeCollection> listed = collections;
         if (VersusSettings.QOL.DO_RECIPE_BOOK_COLLECTIONS) {
-            EditBox search = ((RecipeBookComponentAccessor) this.parent).playersVersus$searchBox();
+            EditBox search = this.parent.searchBox;
             listed = RecipeBookCollections.regroup(collections, context, search == null ? "" : search.getValue(), filtering);
         } else if (VersusSettings.QOL.DO_SMART_RECIPE_ORDER) {
             listed = RecipeBookSorting.sortCollections(collections, context);
@@ -146,7 +146,7 @@ public abstract class RecipeBookPageMixin implements RecipeBookPopups {
         if (this.overlay.isVisible()) this.overlay.setVisible(false);
         // An icon is used as a group's button: a left click places its recipe, and one of several opens their shapes
         if (event.isLeftMouse()) {
-            ((RecipeBookComponentAccessor) this.parent).playersVersus$tryPlaceRecipe(item, item.recipe().id(), event.hasShiftDown() || doubleClick);
+            this.parent.tryPlaceRecipe(item, item.recipe().id(), event.hasShiftDown() || doubleClick);
         }
         if (item.hasSeveralRecipes()) {
             this.playersVersus$openAtCell(item);
