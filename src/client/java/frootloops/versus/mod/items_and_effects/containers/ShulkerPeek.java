@@ -9,6 +9,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import net.fabricmc.fabric.api.event.client.player.ClientHotbarScrollEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.KeyMapping;
@@ -18,6 +19,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.ShulkerBoxBlock;
@@ -80,12 +82,15 @@ public final class ShulkerPeek implements HudElement {
         PEEK.toggle = KeyMappingHelper.registerKeyMapping(new KeyMapping("key." + VersusMod.MOD_ID + ".shulker_peek", InputConstants.Type.KEYBOARD,
                 InputConstants.UNKNOWN.getValue(), category));
         ClientTickEvents.END_CLIENT_TICK.register(PEEK::tick);
+        // The wheel turned up moves the hotbar one slot back: the turn's direction, from the slot it would select
+        ClientHotbarScrollEvents.ALLOW.register((inventory, current, next, x, y) ->
+                !scroll(Math.floorMod(current - next, Inventory.getSelectionSize()) == 1 ? 1 : -1));
         ClientPlayNetworking.registerGlobalReceiver(ShulkerPeekPayload.TYPE, (payload, context) -> PEEK.received(payload));
         HudElementRegistry.attachElementAfter(VanillaHudElements.CROSSHAIR, Identifier.fromNamespaceAndPath(VersusMod.MOD_ID, "shulker_peek"), PEEK);
     }
 
     /** A turn of the wheel: the peek's (choosing in the box) or, returning false, the hotbar's. */
-    public static boolean scroll(int wheel) {
+    private static boolean scroll(int wheel) {
         Minecraft minecraft = Minecraft.getInstance();
         if (!PeekRules.takesWheel(PEEK.takesInput(minecraft), PEEK.ticks - PEEK.lastHotbarWheel)) {
             PEEK.lastHotbarWheel = PEEK.ticks;
