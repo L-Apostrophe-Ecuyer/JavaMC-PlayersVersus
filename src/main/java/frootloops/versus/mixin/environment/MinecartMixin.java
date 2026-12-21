@@ -3,19 +3,18 @@ package frootloops.versus.mixin.environment;
 import frootloops.versus.mod.environment.CustomSpecialEffects;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.vehicle.minecart.AbstractMinecart;
-import net.minecraft.world.entity.vehicle.minecart.MinecartBehavior;
 import net.minecraft.world.entity.vehicle.VehicleEntity;
-import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.properties.RailShape;
 import net.minecraft.world.phys.Vec3;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Overwrite;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
@@ -24,28 +23,22 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(AbstractMinecart.class)
 public abstract class MinecartMixin extends VehicleEntity {
 
-    @Shadow private final MinecartBehavior behavior;
-
     @Shadow private boolean onRails;
 
-    public MinecartMixin(EntityType<?> entityType, Level world, MinecartBehavior controller) {
+    public MinecartMixin(EntityType<?> entityType, Level world) {
         super(entityType, world);
-        this.behavior = controller;
     }
 
 
-    @Overwrite
-    public static boolean useExperimentalMovement(Level world) {
-        return true;// world.getEnabledFeatures().contains(FeatureFlags.MINECART_IMPROVEMENTS);
+    /** Minecarts always move the new way (vanilla's minecart_improvements experiment), feature flag or not. */
+    @ModifyReturnValue(method = "useExperimentalMovement", at = @At("RETURN"))
+    private static boolean playersVersus$newMovement(boolean experimental) {
+        return true;
     }
 
-    @Overwrite
-    public double getMaxSpeed(ServerLevel world) {
-        if(world.enabledFeatures().contains(FeatureFlags.MINECART_IMPROVEMENTS)) {
-            double gameruleMaxSpeed = this.behavior.getMaxSpeed((ServerLevel) this.level());
-            return gameruleMaxSpeed == 8.0 ? gameruleMaxSpeed * 8.0 : gameruleMaxSpeed;
-        }
-        return 64.0 / (this.isInWater() ? 40.0 : 20.0);
+    @ModifyReturnValue(method = "getMaxSpeed", at = @At("RETURN"))
+    private double playersVersus$maxSpeed(double speed) {
+        return speed == 8.0 ? 64.0 : speed;
     }
 
     @Inject(method = "makeStepAlongTrack", at = @At("HEAD"), cancellable = true)
@@ -96,24 +89,17 @@ public abstract class MinecartMixin extends VehicleEntity {
     }
 
 
-    @Overwrite
-    public void comeOffTrack(ServerLevel world) {
-        double d = getMaxSpeed(world);
-        if(d == 8.0) d = 32.0;
+    @ModifyExpressionValue(method = "comeOffTrack", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/vehicle/minecart/AbstractMinecart;getMaxSpeed(Lnet/minecraft/server/level/ServerLevel;)D"))
+    private double playersVersus$offTrackSpeed(double speed) {
+        return speed == 8.0 ? 32.0 : speed;
+    }
 
-        Vec3 velocity = this.getDeltaMovement();
-        this.setDeltaMovement(Math.clamp(velocity.x, -d, d), velocity.y, Math.clamp(velocity.z, -d, d));
-
-        if (this.onGround()) this.setDeltaMovement(this.getDeltaMovement().scale(0.5));
-        this.move(MoverType.SELF, this.getDeltaMovement());
-
-        if (!this.onGround()) {
-            velocity = this.getDeltaMovement();
-            double airResistance = velocity.horizontalDistanceSqr() / 2.0 - 0.12;
-            if(airResistance < 0.03) return;
-
-            double slowdownAmount = Math.max(0.925, 1.0 - airResistance);
-            this.setDeltaMovement(velocity.x * slowdownAmount, velocity.y > 0.0 ? velocity.y * slowdownAmount : velocity.y * slowdownAmount/4.0, velocity.z * slowdownAmount);
-        }
+    /** Off the rails in the air, a minecart is slowed by how fast it goes (falling, a quarter as much), not by a fixed drag. */
+    @WrapOperation(method = "comeOffTrack", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/phys/Vec3;scale(D)Lnet/minecraft/world/phys/Vec3;", ordinal = 1))
+    private Vec3 playersVersus$airResistance(Vec3 velocity, double drag, Operation<Vec3> original) {
+        double airResistance = velocity.horizontalDistanceSqr() / 2.0 - 0.12;
+        if (airResistance < 0.03) return velocity;
+        double slowdownAmount = Math.max(0.925, 1.0 - airResistance);
+        return new Vec3(velocity.x * slowdownAmount, velocity.y > 0.0 ? velocity.y * slowdownAmount : velocity.y * slowdownAmount / 4.0, velocity.z * slowdownAmount);
     }
 }

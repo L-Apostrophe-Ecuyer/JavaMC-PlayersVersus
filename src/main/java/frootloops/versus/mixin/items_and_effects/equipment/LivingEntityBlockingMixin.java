@@ -55,6 +55,7 @@ public abstract class LivingEntityBlockingMixin extends Entity {
     @Shadow
     protected void blockUsingItem(ServerLevel world, LivingEntity attacker, DamageSource source, float damage, boolean fullyBlocked) {}
 
+    // Overwrite, not an injection: parrying changes every step of vanilla's (what bypasses, arrows, the damage, then knockback, thorns and broken shields): one rule injections would scatter over a dozen points.
     @Overwrite
     public float applyItemBlocking(ServerLevel world, DamageSource source, float damageAmount) {
         if (damageAmount <= 0.0F) {

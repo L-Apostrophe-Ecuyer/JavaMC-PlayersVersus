@@ -48,6 +48,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Constant;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyConstant;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
@@ -136,17 +137,18 @@ public class WardenMixin extends Monster {
         return this.angerManagement.getActiveAnger(this.getTarget());
     }
 
-    /**
-     * Darkness' fog amount depends on how close the player is
-     */
-    @Overwrite
-    public static void applyDarknessAround(ServerLevel world, Vec3 pos, @Nullable Entity entity, int range) {
-        if(entity instanceof Warden warden && warden.getTarget() instanceof Player player && player.distanceToSqr(warden) < 256.0) {
-            MobEffectInstance intenseDarkness = new MobEffectInstance(MobEffects.DARKNESS, 120, 2, false, false);
-            MobEffectUtil.addEffectToPlayersAround(world, entity, pos, 16.0, intenseDarkness, 200);
+    /** Darkness' fog depends on how close the player is: a warden on a player's heels darkens more, near it. */
+    @Inject(method = "applyDarknessAround", at = @At("HEAD"))
+    private static void playersVersus$intenseDarkness(ServerLevel world, Vec3 pos, @Nullable Entity entity, int range, CallbackInfo info) {
+        if (entity instanceof Warden warden && warden.getTarget() instanceof Player player && player.distanceToSqr(warden) < 256.0) {
+            MobEffectUtil.addEffectToPlayersAround(world, entity, pos, 16.0, new MobEffectInstance(MobEffects.DARKNESS, 120, 2, false, false), 200);
         }
-        MobEffectInstance mildDarkness = new MobEffectInstance(MobEffects.DARKNESS, 260, 0, false, false);
-        MobEffectUtil.addEffectToPlayersAround(world, entity, pos, 32.0, mildDarkness, 200);
+    }
+
+    /** The usual darkness reaches 32 blocks, whatever the caller asks. */
+    @ModifyVariable(method = "applyDarknessAround", at = @At("HEAD"), argsOnly = true)
+    private static int playersVersus$darknessRange(int range) {
+        return 32;
     }
 
     /**
@@ -241,6 +243,7 @@ public class WardenMixin extends Monster {
      * The anger amount from hearing or sniffing players is now mostly reduced, and *depends on distance*.
      * This is to rebalance the fact that Wardens have a much wider range for hearing vibrations.
      */
+    // Overwrite, not an injection: the mod's anger rules (whom the warden turns to, how much each sound angers it) run through all of it.
     @Overwrite
     public void increaseAngerAt(@Nullable Entity entity, int amount, boolean listening) {
         if(amount < 1) return;

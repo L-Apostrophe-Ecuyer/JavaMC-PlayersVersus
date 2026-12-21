@@ -21,6 +21,7 @@ import org.spongepowered.asm.mixin.Overwrite;
 @Mixin(LocalPlayer.class)
 public abstract class GameRendererMixin {
 
+    // Overwrite, not an injection: the mod's own pick (an entity behind plants, or close in front of the block, wins).
     @Overwrite
     private static HitResult pick(Entity camera, double blockInteractionRange, double entityInteractionRange, float tickDelta) {
         Vec3 cameraPos = camera.getEyePosition(tickDelta);

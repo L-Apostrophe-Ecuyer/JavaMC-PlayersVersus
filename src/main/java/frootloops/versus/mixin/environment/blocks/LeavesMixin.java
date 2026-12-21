@@ -136,6 +136,7 @@ public abstract class LeavesMixin extends Block implements SimpleWaterloggedBloc
      * at once; a felled tree's crown falls a block a tick. Without instant decay, a leaf that was by a log and no longer
      * is goes straight to 7, to decay on a random tick.
      */
+    // Overwrite, not an injection: the mod's own decay (the reach search, instant decay) replaces vanilla's one line.
     @Overwrite
     public void tick(BlockState state, ServerLevel world, BlockPos pos, RandomSource random) {
         if (state.getValue(LeavesBlock.PERSISTENT)) return;

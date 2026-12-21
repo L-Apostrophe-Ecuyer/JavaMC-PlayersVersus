@@ -45,8 +45,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.BrushableBlock;
 import net.minecraft.world.level.block.ShulkerBoxBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Overwrite;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -76,9 +76,10 @@ public abstract class PlayerEntityMixin extends LivingEntity {
 
     @Shadow protected void removeEntitiesOnShoulder() {}
 
-    @Overwrite
-    public double entityInteractionRange() {
-        return Combat.getAttackRange((Player) ((Object)this));
+    /** The reach to entities is the attack range (Combat), whatever the attribute says. */
+    @ModifyReturnValue(method = "entityInteractionRange", at = @At("RETURN"))
+    private double playersVersus$attackRange(double range) {
+        return Combat.getAttackRange((Player) ((Object) this));
     }
 
     @Inject(method = "createAttributes", at = @At(value = "HEAD"), cancellable = true)

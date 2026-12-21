@@ -19,6 +19,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import org.spongepowered.asm.mixin.Overwrite;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -208,6 +209,7 @@ public abstract class MeleeAttackGoalMixin extends Goal {
     }
 
     /** Starts a swing once the cycle is over and the target is in reach, jumping at it if only a jump reaches. */
+    // Overwrite, not an injection: the wind-up, leap and jump replace vanilla's instant hit; nothing of it is kept.
     @Overwrite
     public void checkAndPerformAttack(LivingEntity target) {
         if (this.windUpLeft > 0 || this.ticksUntilNextAttack > 0) return;
@@ -251,13 +253,9 @@ public abstract class MeleeAttackGoalMixin extends Goal {
         if(DEBUG) VersusMod.MOD_LOGGER.warn(lands ? "Landed the swing." : "Missed.");
     }
 
-    @Overwrite
-    public void resetAttackCooldown() {
-        this.ticksUntilNextAttack = this.getCooldownAmount();
-    }
-
-    @Overwrite
-    public int getAttackInterval() {
+    /** A cycle lasts the swing's wind-up and recovery, not vanilla's attack interval. */
+    @ModifyExpressionValue(method = {"resetAttackCooldown", "getAttackInterval"}, at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/ai/goal/MeleeAttackGoal;adjustedTickDelay(I)I"))
+    private int playersVersus$swingCycle(int interval) {
         return this.getCooldownAmount();
     }
 }

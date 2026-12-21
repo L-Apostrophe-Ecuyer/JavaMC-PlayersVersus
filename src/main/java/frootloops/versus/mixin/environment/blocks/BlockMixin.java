@@ -10,15 +10,20 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Overwrite;
+import org.spongepowered.asm.mixin.injection.At;
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
+import java.util.List;
 import java.util.Optional;
+import java.util.function.Consumer;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.block.sounds.BlockSoundSet;
 import net.minecraft.world.level.block.sounds.BlockSoundSets;
@@ -29,9 +34,9 @@ public abstract class BlockMixin extends BlockBehaviour {
         super(settings);
     }
 
-    @Overwrite
-    public float getExplosionResistance() {
-        return this.explosionResistance * 0.4f;
+    @ModifyReturnValue(method = "getExplosionResistance", at = @At("RETURN"))
+    private float playersVersus$weakerToExplosions(float resistance) {
+        return resistance * 0.4f;
     }
 
     // Public, not protected: the mixin adds it to Block itself, which BlockStateBase names when it calls it; a
@@ -45,12 +50,12 @@ public abstract class BlockMixin extends BlockBehaviour {
         return this.blockSoundSet;
     }
 
-    @Overwrite
-    public static void dropResources(BlockState state, Level world, BlockPos pos, @Nullable BlockEntity blockEntity, @Nullable Entity entity, ItemStack tool) {
-        if (world instanceof ServerLevel serverWorld) {
-            Block.getDrops(state, serverWorld, pos, blockEntity, entity, tool).forEach(stack -> dropStackTowardsPlayer(world, pos, stack, entity));
-            state.spawnAfterBreak(serverWorld, pos, tool, true, entity);
-        }
+    /** A broken block's drops fly towards whoever broke it. */
+    @WrapOperation(method = "dropResources(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/entity/BlockEntity;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/item/ItemStack;)V",
+            at = @At(value = "INVOKE", target = "Ljava/util/List;forEach(Ljava/util/function/Consumer;)V"))
+    private static void playersVersus$dropTowardsBreaker(List<ItemStack> drops, Consumer<ItemStack> pop, Operation<Void> original,
+                                                         @Local(argsOnly = true) Level world, @Local(argsOnly = true) BlockPos pos, @Local(argsOnly = true) @Nullable Entity entity) {
+        original.call(drops, (Consumer<ItemStack>) stack -> dropStackTowardsPlayer(world, pos, stack, entity));
     }
 
     private static void dropStackTowardsPlayer(Level world, BlockPos pos, ItemStack stack, @Nullable Entity entity) {

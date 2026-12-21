@@ -46,6 +46,7 @@ public abstract class AnimatedResultButtonMixin extends AbstractWidget {
     }
 
 
+    // Overwrite, not an injection: the mod draws a recipe button its own way (group overlays, where the item goes) at every step.
     @Overwrite
     public void extractWidgetRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
 

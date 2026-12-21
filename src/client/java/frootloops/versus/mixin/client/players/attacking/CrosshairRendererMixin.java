@@ -43,6 +43,7 @@ public class CrosshairRendererMixin {
         this.debugOverlay = debugHud;
     }
 
+    // Overwrite, not an injection: the crosshair's size follows the charge, and the full indicator the mod's reach (Combat), a flag vanilla builds over several statements.
     @Overwrite
     private void extractCrosshair(GuiGraphicsExtractor context, DeltaTracker tickCounter) {
         Options gameOptions = this.minecraft.options;

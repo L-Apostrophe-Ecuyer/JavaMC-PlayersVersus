@@ -44,6 +44,7 @@ public abstract class PointedDripstoneMixin extends Block {
         super(settings);
     }
 
+    // Overwrite, not an injection: the mod's dripping replaces vanilla's fluid transfer and random tick altogether.
     @Overwrite
     public void randomTick(BlockState state, ServerLevel world, BlockPos pos, RandomSource random) {
         if (random.nextBoolean()) return;

@@ -132,6 +132,7 @@ public abstract class EndermanMixin extends Monster implements NeutralMob {
     }
 
 
+    // Overwrite, not an injection: the mod's own stare (how long, how far, teleporting closer); nothing of vanilla's test is kept.
     @Overwrite
     public boolean isBeingStaredBy(Player player) {
         if (player.getItemBySlot(EquipmentSlot.HEAD).is(Blocks.CARVED_PUMPKIN.asItem())) return false;

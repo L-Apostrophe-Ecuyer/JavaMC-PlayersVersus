@@ -9,26 +9,19 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.goal.MoveThroughVillageGoal;
-import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
-import net.minecraft.world.entity.ai.goal.ZombieAttackGoal;
-import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
-import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
-import net.minecraft.world.entity.animal.golem.IronGolem;
 import net.minecraft.world.entity.animal.pig.Pig;
-import net.minecraft.world.entity.animal.turtle.Turtle;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.monster.zombie.Zombie;
-import net.minecraft.world.entity.npc.villager.AbstractVillager;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Overwrite;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Constant;
+import org.spongepowered.asm.mixin.injection.ModifyArg;
+import org.spongepowered.asm.mixin.injection.ModifyConstant;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
@@ -48,17 +41,10 @@ public abstract class ZombieMixin extends Monster {
         return 500;
     }
 
-    @Overwrite
-    public void addBehaviourGoals() {
-        Zombie self = ((Zombie) ((Object)this));
-        this.goalSelector.addGoal(2, new ZombieAttackGoal(self, 1.0, false));
-        this.goalSelector.addGoal(6, new MoveThroughVillageGoal(this, 1.0, true, 4, self::canBreakDoors));
-        this.goalSelector.addGoal(7, new WaterAvoidingRandomStrollGoal(this, 1.0));
-        this.targetSelector.addGoal(1, new HurtByTargetGoal(self).setAlertOthers(Pig.class));
-        this.targetSelector.addGoal(2, new NearestAttackableTargetGoal(self, Player.class, true));
-        this.targetSelector.addGoal(3, new NearestAttackableTargetGoal(self, AbstractVillager.class, false));
-        this.targetSelector.addGoal(3, new NearestAttackableTargetGoal(self, IronGolem.class, true));
-        this.targetSelector.addGoal(5, new NearestAttackableTargetGoal(self, Turtle.class, 10, true, false, Turtle.BABY_ON_LAND_SELECTOR));
+    /** A hurt zombie calls on every zombie around, zombified piglins too (vanilla leaves them out). */
+    @ModifyArg(method = "addBehaviourGoals", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/ai/goal/target/HurtByTargetGoal;setAlertOthers([Ljava/lang/Class;)Lnet/minecraft/world/entity/ai/goal/target/HurtByTargetGoal;"))
+    private Class<?>[] playersVersus$alertAll(Class<?>[] toIgnore) {
+        return new Class<?>[]{Pig.class};
     }
 
     @Inject(method = "createAttributes", at = @At("HEAD"), cancellable = true)
@@ -176,9 +162,10 @@ public abstract class ZombieMixin extends Monster {
         }
     }
 
-    @Overwrite
-    public static boolean getSpawnAsBabyOdds(RandomSource random) {
-        return random.nextFloat() < 0.02f;
+    /** 2% of zombies are babies (vanilla's 5%). */
+    @ModifyConstant(method = "getSpawnAsBabyOdds", constant = @Constant(floatValue = 0.05F))
+    private static float playersVersus$fewerBabies(float odds) {
+        return 0.02F;
     }
 
 

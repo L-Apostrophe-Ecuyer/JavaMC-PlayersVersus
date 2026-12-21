@@ -21,6 +21,7 @@ public class HostileEntityMixin {
      * the mod's rules for the overworld's (MobSpawning.overworldRules), then the darkness, from one read of the sky's
      * light for both (MobSpawning.darkEnoughToSpawn, vanilla's check given that read).
      */
+    // Overwrite, not an injection: the mod's rules come between vanilla's two checks and share one light read with the second.
     @Overwrite
     public static boolean checkMonsterSpawnRules(EntityType<? extends Monster> type, ServerLevelAccessor world, EntitySpawnReason spawnReason, BlockPos pos, RandomSource random) {
         if(world.getDifficulty() == Difficulty.PEACEFUL) return false;
