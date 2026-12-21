@@ -53,12 +53,15 @@ public class VersusRecipes extends FabricRecipeProvider {
 
     @Override
     protected RecipeProvider createRecipeProvider(HolderLookup.Provider registries, BootstrapContext<Recipe<?>> recipes, BootstrapContext<Advancement> advancements) {
-        return new Lines(recipes, advancements);
+        return new Lines(registries, recipes, advancements);
     }
 
     private static class Lines extends RecipeProvider {
-        Lines(BootstrapContext<Recipe<?>> recipes, BootstrapContext<Advancement> advancements) {
+        private final HolderLookup.Provider registries;
+
+        Lines(HolderLookup.Provider registries, BootstrapContext<Recipe<?>> recipes, BootstrapContext<Advancement> advancements) {
             super(recipes, advancements);
+            this.registries = registries;
         }
 
         @Override
@@ -821,6 +824,7 @@ public class VersusRecipes extends FabricRecipeProvider {
             shaped("pv:wood_slab_combining/oak_slab", "oak", "", "oak_planks", 1, "#,#", "#", "oak_slab");
             shaped("pv:wood_slab_combining/spruce_slab", "spruce", "", "spruce_planks", 1, "#,#", "#", "spruce_slab");
             shaped("pv:wood_slab_combining/warped_slab", "warped", "", "warped_planks", 1, "#,#", "#", "warped_slab");
+            RecipeUnlocks.write(this.advancementOutput, this.output.lookup(Registries.RECIPE), this.registries);
         }
 
         private void shaped(String id, String group, String category, String result, int count, String rows, String... keys) {
@@ -878,9 +882,10 @@ public class VersusRecipes extends FabricRecipeProvider {
             if (item == Items.AIR) throw new IllegalArgumentException("no item " + id);
             return item;
         }
+    }
 
-        private static Identifier id(String id) {
-            return id.startsWith("pv:") ? Identifier.fromNamespaceAndPath("players-versus", id.substring(3)) : Identifier.withDefaultNamespace(id);
-        }
+    /** An id written without a namespace is vanilla's, "pv:" the mod's. */
+    static Identifier id(String id) {
+        return id.startsWith("pv:") ? Identifier.fromNamespaceAndPath("players-versus", id.substring(3)) : Identifier.withDefaultNamespace(id);
     }
 }
