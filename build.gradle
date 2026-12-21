@@ -71,6 +71,34 @@ fabricApi {
 		enableGameTests = true
 		enableClientGameTests = true
 	}
+	// The data written by code (src/datagen): into build/generated/datagen, never committed
+	configureDataGeneration {
+		client = true
+		createSourceSet = true
+		modId = "players-versus-datagen"
+		outputDirectory = file("build/generated/datagen")
+		addToResources = false
+	}
+}
+
+// The generated data is a resource set of its own, so the run that writes it doesn't need it. It is part of the mod
+// (its jar, and the classpath of every run but the data generator's).
+sourceSets {
+	generated {
+		resources.srcDir(file("build/generated/datagen"))
+	}
+}
+loom.mods.named("modid") { sourceSet sourceSets.generated }
+tasks.named("runDatagen") {
+	inputs.files(sourceSets.main.output.classesDirs, sourceSets.client.output.classesDirs, sourceSets.datagen.output.classesDirs, sourceSets.datagen.resources)
+	outputs.dir(file("build/generated/datagen"))
+	// Its run folder (logs) is an input of every run task: emptied after, so an unchanged mod doesn't run it again
+	doLast { delete(fileTree("run/datagen")) }
+}
+tasks.named("processGeneratedResources") { dependsOn "runDatagen" }
+tasks.named("jar") { from sourceSets.generated.output }
+tasks.withType(net.fabricmc.loom.task.RunGameTask).matching { it.name != "runDatagen" }.configureEach {
+	classpath(sourceSets.generated.output)
 }
 
 // The worldgen gallery (WorldgenGallery, a client game test): -Ppv.gallery="biome:players-versus:tuscan_grove;at:0,0" makes

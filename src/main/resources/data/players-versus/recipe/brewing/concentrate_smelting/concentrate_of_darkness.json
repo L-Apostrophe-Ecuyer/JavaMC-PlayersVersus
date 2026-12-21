@@ -1,9 +1,0 @@
-{
-  "type": "minecraft:smelting",
-  "ingredient": "minecraft:echo_shard",
-  "result": {
-    "id": "players-versus:concentrate_of_darkness"
-  },
-  "experience": 5,
-  "cookingtime": 200
-}

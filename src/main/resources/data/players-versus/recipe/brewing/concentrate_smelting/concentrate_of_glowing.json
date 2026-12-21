@@ -1,9 +1,0 @@
-{
-  "type": "minecraft:smelting",
-  "ingredient": "minecraft:glow_berries",
-  "result": {
-    "id": "players-versus:concentrate_of_glowing"
-  },
-  "experience": 5,
-  "cookingtime": 200
-}

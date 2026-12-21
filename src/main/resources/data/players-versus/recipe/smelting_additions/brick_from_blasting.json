@@ -1,9 +1,0 @@
-{
-  "type": "minecraft:blasting",
-  "ingredient": "minecraft:clay_ball",
-  "result": {
-    "id": "minecraft:brick"
-  },
-  "experience": 0.3,
-  "cookingtime": 60
-}

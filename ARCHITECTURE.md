@@ -25,7 +25,8 @@ only when data loads): anything needing an `ItemStack` is a game test. A new gam
 
 ## Layout
 
-- `src/main` runs on both sides; `src/client` only on the client; `src/test` and `src/gametest` are tests.
+- `src/main` runs on both sides; `src/client` only on the client; `src/test` and `src/gametest` are tests;
+  `src/datagen` writes data at build time (below).
 - Entry points: `VersusMod` (common: registries, payloads, events) and `VersusModClient` (renderers, HUD, client
   events). `VersusModServer` is not registered as an entry point (see "Loose ends").
 - `frootloops.versus.mod.*` holds the mod's own code, `frootloops.versus.mixin.*` its mixins, both under the same
@@ -91,8 +92,11 @@ only when data loads): anything needing an `ItemStack` is a game test. A new gam
 
 ## Data, assets and the generators
 
-- `data/players-versus` is the mod's own data. `data/minecraft` overrides vanilla's files (recipes, loot, worldgen,
-  tags) or adds to its tags.
+- `data/players-versus` is the mod's own data. `data/minecraft` overrides vanilla's files (loot, worldgen, tags) or
+  adds to its tags.
+- Data written by code (`src/datagen`, Fabric's data generation): every recipe, one line each in `VersusRecipes`. The
+  build runs it (`runDatagen`, skipped when nothing changed) into `build/generated/datagen`, a resource set of its own
+  (`generated`) that the jar and every run include; none of it is committed.
 - Some data is written by generators in `tools/`. Each is run from the repository root, most with vanilla's extracted
   data as an argument, and each rewrites its outputs identically when nothing changed:
   - `transition-biomes.py`, `wetlands.py`, `refine-biomes.py`: the transition, wetland and refined biomes and their
