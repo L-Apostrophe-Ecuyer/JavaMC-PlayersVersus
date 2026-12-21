@@ -42,6 +42,8 @@ import net.minecraft.world.level.block.sounds.BlockSoundSets;
 
 import java.util.LinkedHashMap;
 import java.util.List;
+import net.fabricmc.fabric.api.registry.LandPathTypeRegistry;
+import net.minecraft.world.level.pathfinder.PathType;
 import java.util.Map;
 import java.util.Optional;
 
@@ -145,6 +147,8 @@ public class CustomBlocks {
         // Brown Mud & Clay
         BROWN_CLAY = (MoistBlock)registerBlock("brown_clay", new MoistBlock(getSettings("brown_clay", Blocks.PACKED_MUD).strength(1.1f, 2.5f).friction(0.92f).sound(BlockSoundSets.PACKED_MUD), null, Blocks.DYED_TERRACOTTA.lightGray()));
         BROWN_MUD = (CustomMudBlock)registerBlock("brown_mud", new CustomMudBlock(getSettings("brown_mud", Blocks.DIRT).mapColor(MapColor.COLOR_BROWN).dynamicShape().isValidSpawn(Blocks::never).isViewBlocking((state, world, pos, box) -> true).forceSolidOn().isSuffocating(Blocks::never).sound(BlockSoundSets.MUD), CustomBlocks.BROWN_CLAY, Blocks.DYED_TERRACOTTA.lightGray()));
+        // Mobs path around the muds as around anything that hurts them, the block itself and beside it
+        for (Block mud : List.of(GRAY_MUD, BROWN_MUD)) LandPathTypeRegistry.register(mud, PathType.DAMAGING, PathType.DAMAGING);
         ((MoistBlock)BROWN_CLAY).wetterVersion = BROWN_MUD;
 
         BROWN_CLAY_BRICKS = (MoistBlock)registerBlock("brown_clay_bricks", new MoistBlock(getSettings("brown_clay_bricks", Blocks.MUD_BRICKS).friction(0.98f), null, TERRACOTTA_BRICKS));

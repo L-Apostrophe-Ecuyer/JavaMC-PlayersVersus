@@ -98,7 +98,6 @@
     "mobs.MobSpawnGroupsMixin",
     "mobs.NaturalSpawnerPaleKinMixin",
     "mobs.hostile.HostileEntityMixin",
-    "mobs.LandPathfindingMixin",
 
     "mobs.hostile.end.dragon.ChargingPlayerPhaseMixin",
     "mobs.hostile.end.dragon.HoldingPatternPhaseMixin",

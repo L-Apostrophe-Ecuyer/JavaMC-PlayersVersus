@@ -26,7 +26,8 @@
       "frootloops.versus.gametest.RiverbanksGameTest",
       "frootloops.versus.gametest.SpawnRulesGameTest",
       "frootloops.versus.gametest.SulfurGameTest",
-      "frootloops.versus.gametest.ShulkersGameTest"
+      "frootloops.versus.gametest.ShulkersGameTest",
+      "frootloops.versus.gametest.FabricHooksGameTest"
     ],
     "fabric-client-gametest": [
       "frootloops.versus.gametest.client.WorldgenGallery"
