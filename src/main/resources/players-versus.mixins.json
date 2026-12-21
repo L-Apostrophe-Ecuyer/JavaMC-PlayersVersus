@@ -84,9 +84,8 @@
     "items_and_effects.throwing.FireballEntityMixin",
     "items_and_effects.throwing.SnowballEntityMixin",
     "items_and_effects.throwing.SnowballMixin",
-    "items_and_effects.throwing.SplashPotionMixin",
-    "items_and_effects.throwing.LingeringPotionMixin",
     "items_and_effects.throwing.ThrowablePotionItemMixin",
+    "items_and_effects.throwing.ThrownPotionSoundMixin",
     "items_and_effects.throwing.SlimeballsAndFireChargesMixin",
 
     "items_and_effects.ItemEntityMixin",

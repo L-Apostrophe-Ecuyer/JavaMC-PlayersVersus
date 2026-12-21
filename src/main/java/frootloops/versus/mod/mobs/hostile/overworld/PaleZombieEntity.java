@@ -25,6 +25,7 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.entity.npc.villager.AbstractVillager;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -84,6 +85,19 @@ public class PaleZombieEntity extends Zombie {
         }
     }
 
+    /**
+     * A worn tool by a roll out of 150: when deep, a diamond sword, axe or shovel under 60; otherwise an iron axe, sword,
+     * pickaxe, shovel or hoe under 90; nothing above. Also how zombies arm themselves ({@code ZombieMixin}).
+     */
+    public static void giveWornTool(Zombie zombie, int rand, boolean deep) {
+        Item tool;
+        if(deep && rand < 60) tool = rand < 30 ? Items.DIAMOND_SWORD : rand < 50 ? Items.DIAMOND_AXE : Items.DIAMOND_SHOVEL;
+        else if(rand < 90) tool = rand < 20 ? Items.IRON_AXE : rand < 40 ? Items.IRON_SWORD : rand < 60 ? Items.IRON_PICKAXE : rand < 80 ? Items.IRON_SHOVEL : Items.IRON_HOE;
+        else return;
+        zombie.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(tool));
+        zombie.getItemBySlot(EquipmentSlot.MAINHAND).setDamageValue(deep && rand < 60 ? rand + 900 : rand / 2 + 150);
+    }
+
     @Override
     public void populateDefaultEquipmentSlots(RandomSource random, DifficultyInstance localDifficulty) {
         int rand = random.nextInt(150);
@@ -93,21 +107,8 @@ public class PaleZombieEntity extends Zombie {
             this.setDropChance(EquipmentSlot.OFFHAND, 1.0F);
         }
 
-        if(isAtDiamondDepth && rand < 60) {
-            this.setDropChance(EquipmentSlot.MAINHAND, 0.1F);
-            if (rand < 30) this.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.DIAMOND_SWORD));
-            else if (rand < 50) this.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.DIAMOND_AXE));
-            else if (rand < 60) this.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.DIAMOND_SHOVEL));
-        }
-        else if(rand < 20) this.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_AXE));
-        else if(rand < 40) this.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SWORD));
-        else if(rand < 60) this.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_PICKAXE));
-        else if(rand < 80) this.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SHOVEL));
-        else if(rand < 90)this.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_HOE));
-        if(rand < 90) {
-            int damageAmount = (isAtDiamondDepth && rand < 60) ? rand + 900 : rand/2 + 150;
-            this.getItemBySlot(EquipmentSlot.MAINHAND).setDamageValue(damageAmount);
-        }
+        giveWornTool(this, rand, isAtDiamondDepth);
+        if(isAtDiamondDepth && rand < 60) this.setDropChance(EquipmentSlot.MAINHAND, 0.1F);
 
         // Bit less attack damage when wielding weapons:
         if(this.getItemBySlot(EquipmentSlot.MAINHAND).isDamageableItem()) {

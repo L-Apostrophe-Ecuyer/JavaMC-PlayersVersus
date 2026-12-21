@@ -1,5 +1,8 @@
 package frootloops.versus.mixin.items_and_effects.throwing;
 
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -11,6 +14,7 @@ import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownSplas
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemUseAnimation;
+import net.minecraft.world.item.LingeringPotionItem;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.PotionItem;
 import net.minecraft.world.item.ProjectileItem;
@@ -27,6 +31,8 @@ public abstract class ThrowablePotionItemMixin extends PotionItem implements Pro
 
     @Override
     public boolean releaseUsing(ItemStack itemStack, Level world, LivingEntity user, int remainingUseTicks) {
+        SoundEvent sound = (Object) this instanceof LingeringPotionItem ? SoundEvents.LINGERING_POTION_THROW : SoundEvents.SPLASH_POTION_THROW;
+        world.playSound(null, user.getX(), user.getY(), user.getZ(), sound, SoundSource.PLAYERS, 1.0f, 0.4f / (world.getRandom().nextFloat() * 0.4f + 0.8f));
         if (user instanceof Player playerEntity) {
             float pullProgress = Math.min(0.8F, (72000.0F - remainingUseTicks) / 64.0F);
             throwPotion(world, user, itemStack, 0.4f + pullProgress);

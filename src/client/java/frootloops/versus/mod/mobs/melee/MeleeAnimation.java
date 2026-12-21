@@ -57,6 +57,12 @@ public final class MeleeAnimation {
         return ((MeleeRenderState) state).playersVersus$meleeLook();
     }
 
+    /** A mob crouching behind its shield holds its left arm up across its body, following its head. */
+    public static void poseShieldArm(ModelPart leftArm, ModelPart head) {
+        leftArm.xRot = leftArm.xRot * 0.5F - 0.9424779F + Math.clamp(head.xRot, (float) (-Math.PI * 4.0 / 9.0), 0.43633232F);
+        leftArm.yRot = 30.0F * (float) (Math.PI / 180.0) + Math.clamp(head.yRot, (float) (-Math.PI / 6), (float) (Math.PI / 6));
+    }
+
     /** Poses a humanoid (zombies, skeletons, piglins, endermen...) after its own animation. */
     public static void poseHumanoid(HumanoidModel<?> model, HumanoidRenderState state) {
         MeleeState.Look look = look(state);

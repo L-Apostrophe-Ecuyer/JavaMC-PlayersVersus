@@ -12,8 +12,8 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.item.ItemStackTemplate;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.AbstractCookingRecipe;
 import net.minecraft.world.item.crafting.BlastingRecipe;
 import net.minecraft.world.item.crafting.CookingBookCategory;
@@ -869,23 +869,26 @@ public class VersusRecipes extends FabricRecipeProvider {
 
         private Ingredient ingredient(String spec) {
             if (spec.startsWith("#")) return this.tag(TagKey.create(Registries.ITEM, id(spec.substring(1))));
-            return Ingredient.of(Arrays.stream(spec.split("\\|")).map(Lines::item));
+            return Ingredient.of(Arrays.stream(spec.split("\\|")).map(VersusRecipes::item));
         }
 
         private static ItemStackTemplate stack(String id, int count) {
             return new ItemStackTemplate(item(id), count);
-        }
-
-        /** The item, failing the build on an id nothing registers. */
-        private static Item item(String id) {
-            Item item = BuiltInRegistries.ITEM.getValue(id(id));
-            if (item == Items.AIR) throw new IllegalArgumentException("no item " + id);
-            return item;
         }
     }
 
     /** An id written without a namespace is vanilla's, "pv:" the mod's. */
     static Identifier id(String id) {
         return id.startsWith("pv:") ? Identifier.fromNamespaceAndPath("players-versus", id.substring(3)) : Identifier.withDefaultNamespace(id);
+    }
+
+    /** The block, failing the build on an id nothing registers. */
+    static Block block(String id) {
+        return BuiltInRegistries.BLOCK.getOptional(id(id)).orElseThrow(() -> new IllegalArgumentException("No block " + id));
+    }
+
+    /** The item, failing the build on an id nothing registers. */
+    static Item item(String id) {
+        return BuiltInRegistries.ITEM.getOptional(id(id)).orElseThrow(() -> new IllegalArgumentException("No item " + id));
     }
 }

@@ -320,7 +320,7 @@ public class VersusModels extends FabricModelProvider {
 
     /** A block with one model. */
     private void block(String block, String model) {
-        this.states.accept(BlockModelGenerators.createSimpleBlock(block(block), variant(model)));
+        this.states.accept(BlockModelGenerators.createSimpleBlock(VersusRecipes.block(block), variant(model)));
     }
 
     /** A block with one model of its own, block/its name. */
@@ -339,7 +339,7 @@ public class VersusModels extends FabricModelProvider {
     }
 
     private void stairsState(String block, String model) {
-        this.states.accept(BlockModelGenerators.createStairs(block(block), variant(model + "_inner"), variant(model), variant(model + "_outer")));
+        this.states.accept(BlockModelGenerators.createStairs(VersusRecipes.block(block), variant(model + "_inner"), variant(model), variant(model + "_outer")));
     }
 
     /** A slab of one texture; a double slab is the given model. */
@@ -351,7 +351,7 @@ public class VersusModels extends FabricModelProvider {
     }
 
     private void slabState(String block, String bottom, String top, String doubleSlab) {
-        this.states.accept(BlockModelGenerators.createSlab(block(block), variant(bottom), variant(top), variant(doubleSlab)));
+        this.states.accept(BlockModelGenerators.createSlab(VersusRecipes.block(block), variant(bottom), variant(top), variant(doubleSlab)));
     }
 
     private void wall(String block, String texture) {
@@ -359,7 +359,7 @@ public class VersusModels extends FabricModelProvider {
         model(model + "_post", "block/template_wall_post", "wall=" + texture);
         model(model + "_side", "block/template_wall_side", "wall=" + texture);
         model(model + "_side_tall", "block/template_wall_side_tall", "wall=" + texture);
-        this.states.accept(BlockModelGenerators.createWall(block(block), variant(model + "_post"), variant(model + "_side"), variant(model + "_side_tall")));
+        this.states.accept(BlockModelGenerators.createWall(VersusRecipes.block(block), variant(model + "_post"), variant(model + "_side"), variant(model + "_side_tall")));
     }
 
     /** An item drawn flat, or held like a tool, from item/its name. */
@@ -376,7 +376,7 @@ public class VersusModels extends FabricModelProvider {
     }
 
     private void item(String item, String model) {
-        this.items.accept(item(item), ItemModelUtils.plainModel(VersusRecipes.id(model)));
+        this.items.accept(VersusRecipes.item(item), ItemModelUtils.plainModel(VersusRecipes.id(model)));
     }
 
     private static MultiVariant variant(String model) {
@@ -389,13 +389,5 @@ public class VersusModels extends FabricModelProvider {
 
     private static String itemModel(String item) {
         return item.startsWith("pv:") ? "pv:item/" + item.substring(3) : "item/" + item;
-    }
-
-    private static Block block(String id) {
-        return BuiltInRegistries.BLOCK.getOptional(VersusRecipes.id(id)).orElseThrow(() -> new IllegalArgumentException("No block " + id));
-    }
-
-    private static Item item(String id) {
-        return BuiltInRegistries.ITEM.getOptional(VersusRecipes.id(id)).orElseThrow(() -> new IllegalArgumentException("No item " + id));
     }
 }

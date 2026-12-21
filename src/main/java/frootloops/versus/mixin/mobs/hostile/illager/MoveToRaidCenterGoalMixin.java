@@ -1,38 +1,22 @@
 package frootloops.versus.mixin.mobs.hostile.illager;
 
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.ai.goal.Goal;
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import net.minecraft.world.entity.ai.goal.PathfindToRaidGoal;
 import net.minecraft.world.entity.raid.Raider;
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(PathfindToRaidGoal.class)
-public abstract class MoveToRaidCenterGoalMixin<T extends Raider> extends Goal {
+public abstract class MoveToRaidCenterGoalMixin<T extends Raider> {
 
-    @Shadow private final T mob;
+    @Shadow @Final private T mob;
 
-    protected MoveToRaidCenterGoalMixin(T actor) {
-        this.mob = actor;
-    }
-
-    @Override
-    public boolean canUse() {
-        Raider raider = (Raider)this.mob;
-        if(raider.getTarget() == null && !raider.hasControllingPassenger() && raider.hasActiveRaid() && !raider.getCurrentRaid().isOver()){
-            if(((ServerLevel)raider.level()).isVillage(raider.blockPosition())) return false;
-            return !raider.blockPosition().closerThan(raider.getCurrentRaid().getCenter(), 16.0);
-        }
-        return false;
-    }
-
-    @Override
-    public boolean canContinueToUse() {
-        Raider raider = (Raider)this.mob;
-        if(raider.getTarget() == null && !raider.hasControllingPassenger() && raider.hasActiveRaid() && !raider.getCurrentRaid().isOver()){
-            if(((ServerLevel)raider.level()).isVillage(raider.blockPosition())) return false;
-            return !raider.blockPosition().closerThan(raider.getCurrentRaid().getCenter(), 16.0);
-        }
-        return false;
+    /** Raiders walk to their raid until 16 blocks from its center, and only while they have no target and no rider. */
+    @ModifyReturnValue(method = {"canUse", "canContinueToUse"}, at = @At("RETURN"))
+    private boolean playersVersus$untilNearTheCenter(boolean original) {
+        return original && this.mob.getTarget() == null && !this.mob.hasControllingPassenger()
+                && !this.mob.blockPosition().closerThan(this.mob.getCurrentRaid().getCenter(), 16.0);
     }
 }

@@ -11,58 +11,30 @@ import net.minecraft.world.level.block.state.BlockState;
 
 public class MoistSlabBlock extends SlabBlock implements MoistureConvertableBlock {
 
-    private final Block dryVersion;
-    private final Block cookedVersion;
-    public Block wetterVersion;
+    private final Versions versions;
 
     public MoistSlabBlock(Properties settings, Block dryVersion) {
         this(settings, dryVersion, dryVersion);
     }
 
     public MoistSlabBlock(Properties settings, Block dryVersion, Block cookedVersion) {
-        this(settings, dryVersion, cookedVersion, null);
-    }
-
-    public MoistSlabBlock(Properties settings, Block dryVersion, Block cookedVersion, Block wetterVersion) {
-        super(settings);
-        this.dryVersion = dryVersion;
-        this.cookedVersion = cookedVersion;
-        this.wetterVersion = wetterVersion;
+        super(settings.randomTicks());
+        this.versions = new Versions(dryVersion, cookedVersion);
     }
 
     @Override
-    public boolean isRandomlyTicking(BlockState state) {
-        return true;
+    public Versions versions() {
+        return this.versions;
     }
 
     @Override
     protected void randomTick(BlockState state, ServerLevel world, BlockPos pos, RandomSource random) {
-        MoistureConvertableBlock.scheduledTick(state, world, pos, dryVersion, cookedVersion, wetterVersion);
-    }
-
-    @Override
-    protected void tick(BlockState state, ServerLevel world, BlockPos pos, RandomSource random) {
-        MoistureConvertableBlock.scheduledTick(state, world, pos, dryVersion, cookedVersion, wetterVersion);
+        MoistureConvertableBlock.scheduledTick(state, world, pos, this.versions);
     }
 
     @Override
     public void fallOn(Level world, BlockState state, BlockPos pos, Entity entity, double fallDistance) {
-        MoistureConvertableBlock.onLandedUpon(world, state, pos, entity, fallDistance, dryVersion);
+        MoistureConvertableBlock.onLandedUpon(world, state, pos, entity, fallDistance, this.versions.dry);
         super.fallOn(world, state, pos, entity, fallDistance * 0.5F);
-    }
-
-    @Override
-    public Block getDryVersion() {
-        return dryVersion;
-    }
-
-    @Override
-    public Block getCookedVersion() {
-        return cookedVersion;
-    }
-
-    @Override
-    public boolean hasWetVersion() {
-        return wetterVersion != null;
     }
 }

@@ -1,5 +1,8 @@
 package frootloops.versus.datagen;
 
+import static frootloops.versus.datagen.VersusRecipes.block;
+import static frootloops.versus.datagen.VersusRecipes.item;
+
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricBlockLootSubProvider;
 import net.minecraft.advancements.predicates.DataComponentMatchers;
@@ -312,13 +315,5 @@ public class VersusBlockLoot extends FabricBlockLootSubProvider {
 
     private Holder<Enchantment> fortune() {
         return this.enchantments.getOrThrow(Enchantments.FORTUNE);
-    }
-
-    private static Block block(String id) {
-        return BuiltInRegistries.BLOCK.getOptional(VersusRecipes.id(id)).orElseThrow(() -> new IllegalArgumentException("No block " + id));
-    }
-
-    private static Item item(String id) {
-        return BuiltInRegistries.ITEM.getOptional(VersusRecipes.id(id)).orElseThrow(() -> new IllegalArgumentException("No item " + id));
     }
 }
