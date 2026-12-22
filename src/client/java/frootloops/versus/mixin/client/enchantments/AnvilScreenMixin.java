@@ -2,6 +2,7 @@ package frootloops.versus.mixin.client.enchantments;
 
 
 import frootloops.versus.VersusMod;
+import frootloops.versus.mod.enchantments.AnvilLabel;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.*;
@@ -36,12 +37,6 @@ public abstract class AnvilScreenMixin extends ItemCombinerScreen<AnvilMenu> {
 
 
 
-    private static final Component MSG_ERROR_CONFLICTING_ENCHANTMENTS = Component.translatable("container.repair.conflicting_enchants");
-    private static final Component MSG_ERROR_INCOMPATIBLE_ITEMS = Component.translatable("container.repair.items_are_incompatible");
-    private static final Component MSG_ERROR_INCOMPATIBLE_BOOK = Component.translatable("container.repair.book_invalid_for_item");
-    private static final Component MSG_ADD_BOOK_TO_COMBINE = Component.translatable("container.repair.book_combine_message");
-    private static final String TEXT_LVL_COST = "container.repair.book_cost";
-    private static final String TEXT_LVL_REQUIRED = "container.repair.cost";
 
     private static final Identifier EMPTY_ARMOR_SLOT_HELMET_TEXTURE = Identifier.withDefaultNamespace("container/slot/helmet");
     private static final Identifier EMPTY_ARMOR_SLOT_CHESTPLATE_TEXTURE = Identifier.withDefaultNamespace("container/slot/chestplate");
@@ -130,51 +125,16 @@ public abstract class AnvilScreenMixin extends ItemCombinerScreen<AnvilMenu> {
 
     @Inject(method = "extractLabels", at = @At(value = "HEAD"), cancellable = true)
     protected void showBookErrorMessage(GuiGraphicsExtractor context, int mouseX, int mouseY, CallbackInfo ci) {
-        boolean isFirstSlotBook = menu.getSlot(0).getItem().is(Items.ENCHANTED_BOOK);
-        if(!menu.getSlot(0).hasItem() || (!isFirstSlotBook && !menu.getSlot(1).hasItem() && !menu.getSlot(2).hasItem())) return;
-
-        boolean isSecondSlotBook = menu.getSlot(1).getItem().is(Items.ENCHANTED_BOOK);
-        boolean hasResult = menu.getSlot(2).hasItem();
-        boolean isError = menu.getSlot(0).hasItem() && menu.getSlot(1).hasItem() && !hasResult && menu.getCost() == 0;
-
-        int color;
-        Component text;
-
-        if(isError) {
-            color = CommonColors.SOFT_RED;
-            if(isFirstSlotBook && isSecondSlotBook) text = MSG_ERROR_INCOMPATIBLE_BOOK;
-            else if(!isFirstSlotBook && isSecondSlotBook) text = MSG_ERROR_INCOMPATIBLE_BOOK;
-            else {
-                if(menu.getSlot(0).getItem().is(menu.getSlot(1).getItem().getItem())) {
-                    if(!isFirstSlotBook && menu.getSlot(0).getItem().getDamageValue() == 0 && !menu.getSlot(1).getItem().isEnchanted()) return; // Nothing to repair
-                    else text = MSG_ERROR_CONFLICTING_ENCHANTMENTS;
-                }
-                else text = MSG_ERROR_INCOMPATIBLE_ITEMS;
-            }
-        }
-        else if(hasResult) {
-            if(menu.getSlot(0).getItem().isEnchanted() && !menu.getSlot(2).getItem().isEnchanted()) {
-                color = CommonColors.SOFT_YELLOW;
-                text = MSG_ERROR_CONFLICTING_ENCHANTMENTS;
-            }
-            else if(menu.getCost() > 0) {
-                color = isSecondSlotBook ? CommonColors.SOFT_YELLOW : CommonColors.GREEN;
-                text = Component.translatable(isSecondSlotBook ? TEXT_LVL_COST : TEXT_LVL_REQUIRED, new Object[]{this.menu.getCost()});
-            }
-            else return;
-        }
-        else if(!hasResult && isFirstSlotBook && !menu.getSlot(1).hasItem()) {
-            color = CommonColors.LIGHT_GRAY;
-            text = MSG_ADD_BOOK_TO_COMBINE;
-        }
-        else return;
+        AnvilLabel label = AnvilLabel.of(menu.getSlot(0).getItem(), menu.getSlot(1).getItem(), menu.getSlot(2).getItem(), menu.getCost());
+        if(label == null) return;
+        Component text = label.text();
 
         context.text(this.font, this.title, this.titleLabelX, this.titleLabelY, CommonColors.DARK_GRAY, false);
         context.text(this.font, this.playerInventoryTitle, this.inventoryLabelX, this.inventoryLabelY, CommonColors.DARK_GRAY, false);
 
         int x = this.imageWidth - 8 - this.font.width(text) - 2;
         context.fill(x - 2, 67, this.imageWidth - 8, 79, 1325400064);
-        context.text(this.font, text, x, 69, color, true);
+        context.text(this.font, text, x, 69, label.color(), true);
         ci.cancel();
     }
 
