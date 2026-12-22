@@ -1,11 +1,13 @@
 package frootloops.versus.mod.environment.worldgen.biome;
 
+import com.google.common.base.Suppliers;
 import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.Supplier;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -34,7 +36,8 @@ public final class PvBiomeSource extends BiomeSource {
             RegistryOps.retrieveGetter(Registries.BIOME)
     ).apply(instance, instance.stable(PvBiomeSource::new)));
 
-    private final Climate.ParameterList<Placed> entries;
+    /** The layout with its rules, only searched for {@link #ruleAt}: made when that is first asked. */
+    private final Supplier<Climate.ParameterList<Placed>> entries;
     private final MultiNoiseBiomeSource biomes;
 
     private PvBiomeSource(HolderGetter<Biome> biomes) {
@@ -45,7 +48,7 @@ public final class PvBiomeSource extends BiomeSource {
             list.add(Pair.of(entry.parameters(), new Placed(biome, entry.rule())));
             biomeList.add(Pair.of(entry.parameters(), biome));
         }
-        this.entries = new Climate.ParameterList<>(list);
+        this.entries = Suppliers.memoize(() -> new Climate.ParameterList<>(list));
         this.biomes = MultiNoiseBiomeSource.createFromList(new Climate.ParameterList<>(biomeList));
     }
 
@@ -56,7 +59,7 @@ public final class PvBiomeSource extends BiomeSource {
 
     @Override
     protected Stream<Holder<Biome>> collectPossibleBiomes() {
-        return this.entries.values().stream().map(pair -> pair.getSecond().biome()).distinct();
+        return this.biomes.possibleBiomes().stream();
     }
 
     @Override
@@ -71,7 +74,7 @@ public final class PvBiomeSource extends BiomeSource {
 
     /** The layout rule that picked the biome at this climate point ("vanilla" when no transition applied). */
     public String ruleAt(Climate.TargetPoint point) {
-        return this.entries.findValue(point).rule();
+        return this.entries.get().findValue(point).rule();
     }
 
     @Override

@@ -88,6 +88,8 @@ events: frootloops/versus/mixin/players/PlayerEntityMixin hooks Player.hurtServe
 events: frootloops/versus/mixin/mobs/hostile/overworld/ZombieMixin hooks Zombie.createAttributes, as Fabric API's * does
 # No event to swap recipes as the recipe manager indexes them
 events: frootloops/versus/mixin/items_and_effects/brewing/RecipeManagerMixin hooks RecipeManager.<init>, as Fabric API's * does
+# Only how the game looks through the path types, not which one a block has, which Fabric's registry is for
+events: frootloops/versus/mixin/mobs/pathfinding/WalkNodeEvaluatorMixin hooks WalkNodeEvaluator.getPathTypeFromState, as Fabric API's * does
 
 # --- clones ---
 

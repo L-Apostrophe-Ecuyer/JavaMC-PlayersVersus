@@ -192,9 +192,9 @@ public final class PvAquifer implements Aquifer {
     /** F at a block, from lattice inputs; {@code /pvwg probe} shows it next to the exact value. */
     public double floodedness(int x, int y, int z) {
         FloodednessInputs inputs = this.floodednessInputs();
-        double entrances = inputs.entrances.at(x, y, z);
-        double seaFloodedness = AquiferFormulas.seaFloodedness(y, inputs.depth.at(x, y, z), inputs.continentalness.at(x, y, z),
-                entrances, entrances, this.ridge(x, z), inputs.surface.sampleValue(x, y, z));
+        double entrances = inputs.entrances.at(x, y, z), depth = inputs.depth.at(x, y, z), continentalness = inputs.continentalness.at(x, y, z);
+        double surface = AquiferFormulas.needsSurface(y, depth, continentalness, entrances, inputs.mostSurface) ? inputs.surface.sampleValue(x, y, z) : 0.0;
+        double seaFloodedness = AquiferFormulas.seaFloodedness(y, depth, continentalness, entrances, entrances, this.ridge(x, z), surface);
         double ramen = AquiferFormulas.addsRamen(y, seaFloodedness) ? inputs.ramen.sampleValue(x, y, z) : 0.0;
         return AquiferFormulas.floodedness(y, seaFloodedness, ramen);
     }
@@ -286,7 +286,8 @@ public final class PvAquifer implements Aquifer {
                     this.lattice(this.samplers.get(f.depth()), SEA_BAND_MIN_Y, SEA_LEVEL),
                     this.lattice(this.samplers.get(f.continentalness()), SEA_BAND_MIN_Y, SEA_LEVEL),
                     this.lattice(entrances, SEA_BAND_MIN_Y, SEA_LEVEL),
-                    this.samplers.get(f.ridge()), this.samplers.get(f.surface()), this.samplers.get(f.ramen()));
+                    this.samplers.get(f.ridge()), this.samplers.get(f.surface()),
+                    Math.max(Math.abs(f.surface().range().min()), Math.abs(f.surface().range().max())), this.samplers.get(f.ramen()));
         }
         return this.floodedness;
     }
@@ -327,20 +328,15 @@ public final class PvAquifer implements Aquifer {
         return this.computedPositions;
     }
 
-    /** F's inputs: its smooth ones on lattices, the rest per block or column. */
+    /** F's inputs: its smooth ones on lattices, the rest per block or column, the surface noise only where F needs it. */
     private record FloodednessInputs(Lattice depth, Lattice continentalness, Lattice entrances, DensitySampler.Bound ridge,
-                                     DensitySampler.Bound surface, DensitySampler.Bound ramen) {
+                                     DensitySampler.Bound surface, double mostSurface, DensitySampler.Bound ramen) {
     }
 
     /** S's inner part on a lattice (from the entrances, the noodle and the surface noise at its points). */
     private record SpreadInputs(Lattice basinInner) {
     }
 
-    /**
-     * A function over a box of blocks, sampled as one volume the first time a block in it is asked for (block steps,
-     * like the terrain pass's volume, so {@code interpolated} parts give the terrain pass's floats), and per block
-     * outside it. The values are copied into a buffer of its own, which the pooled ones can't be kept as.
-     */
     /** A function that doesn't depend on y, kept by column for the chunk and {@code REACH} around it. */
     private final class Columns {
         private final DensitySampler.Bound sampler;
@@ -364,6 +360,11 @@ public final class PvAquifer implements Aquifer {
         }
     }
 
+    /**
+     * A function over a box of blocks, sampled as one volume the first time a block in it is asked for (block steps,
+     * like the terrain pass's volume, so {@code interpolated} parts give the terrain pass's floats), and per block
+     * outside it. The values are copied into a buffer of its own, which the pooled ones can't be kept as.
+     */
     private static final class Region {
         private final DensitySampler.Bound sampler;
         private final int minX, minY, minZ, sizeX, sizeY, sizeZ;

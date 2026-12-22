@@ -64,6 +64,19 @@ public final class AquiferFormulas {
         return Math.max(oceanOrRiver, mul(coastCondition, mul(coastDepth, coastEntrance)));
     }
 
+    /**
+     * Whether {@link #seaFloodedness} depends on the surface noise at a block, the costliest of its inputs, given the most the noise
+     * can be: it only roughens the ocean's term near and above the ground's surface, and the coast's where a cave entrance is open.
+     */
+    public static boolean needsSurface(int y, double depth, double continentalness, double coastEntrances, double mostSurface) {
+        // The terms of seaFloodedness with the noise at its most; each only ever grows with it. The margin is for their rounding
+        double yValue = yValue(y);
+        if (!(yValue >= -32.0 && yValue < 64.0)) return false;
+        if (depth < 0.06 + 0.02 * mostSurface + 1.0E-9) return true;
+        return depth + Math.min(-0.08, continentalness + -0.1) - 0.08 * mostSurface < 1.0E-9
+                && gradient(y, 16, 48, 0.0, -0.34) + continentalness < 0.0 && gradient(y, -32, 8, 0.32, -0.18) + coastEntrances < 0.0;
+    }
+
     /** River channels: y 48..63 where the ridge noise is within 0.3 of 0. */
     private static double river(int y, double yValue, double entrances, double ridge) {
         if (!(yValue >= 48.0 && yValue < 64.0)) return 0.0;

@@ -24,12 +24,15 @@
     "items_and_effects.blight.ServerPlayerBlightedDeathMixin",
     "items_and_effects.blight.HealOrHarmMobEffectMixin",
     "mobs.MobSunArmourMixin",
+    "mobs.pathfinding.PathfindingContextMixin",
+    "mobs.pathfinding.WalkNodeEvaluatorMixin",
 
     "enchantments.AnvilCostMixin",
     "enchantments.EnchantingTableMixin",
     "enchantments.EnchantmentHelperMixin",
     "enchantments.EnchantmentBottleMixin",
 
+    "environment.chunks.PalettedContainerMixin",
     "environment.worldgen.ChunkNoiseSamplerMixin",
     "environment.worldgen.RangeChoiceFunctionMixin",
     "environment.worldgen.MultiNoiseBiomeSourceMixin",
