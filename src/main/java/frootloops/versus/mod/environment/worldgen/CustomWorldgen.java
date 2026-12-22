@@ -99,7 +99,7 @@ public class CustomWorldgen {
                         context.getGenerationSettings().removeFeature(GenerationStep.Decoration.VEGETAL_DECORATION, mushrooms);
                     }
                 });
-        // River banks (tools/refine-biomes.py), in the biomes of their tags: the banks made muddy before anything grows,
+        // River banks, in the biomes of their tags: the banks made muddy before anything grows,
         // then reeds, plants and willows by the water. Their placements keep them to the Players Versus world type
         BiomeModifications.addFeature(BiomeSelectors.tag(HAS_RIVERBANKS), GenerationStep.Decoration.LOCAL_MODIFICATIONS, RIVERBANK_MUD);
         BiomeModifications.addFeature(BiomeSelectors.tag(HAS_RIVERBANKS), GenerationStep.Decoration.VEGETAL_DECORATION, RIVERBANK_REEDS);

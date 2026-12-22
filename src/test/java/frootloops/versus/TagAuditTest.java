@@ -12,8 +12,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -21,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * The mod's tags, every file of them, as the game would merge them with its own (vanilla's tags read from the game's jar):
  * no entry said twice, in a file, by vanilla's own file, or by a tag nested in either; nothing named that the mod
- * doesn't have; the climate variants as tools/animals.py has them; natural ground the overworld's own ground; every
+ * doesn't have; the climate variants in the biomes chosen for them; natural ground the overworld's own ground; every
  * item tag of the mod's named, as Fabric asks.
  */
 class TagAuditTest {
@@ -130,31 +128,25 @@ class TagAuditTest {
         assertTrue(repeated.isEmpty(), repeated.size() + " entries the tag holds already (vanilla's own file, or a tag nested in it): " + repeated);
     }
 
-    /** A list of biome names in tools/animals.py, as players-versus ids. */
-    private static Set<String> animalsTable(String name) throws IOException {
-        Matcher list = Pattern.compile("^" + name + " = \\[(.*?)]", Pattern.MULTILINE | Pattern.DOTALL).matcher(Files.readString(Path.of("tools/animals.py")));
-        assertTrue(list.find(), "tools/animals.py has no " + name);
-        Set<String> biomes = new TreeSet<>();
-        Matcher quoted = Pattern.compile("\"([a-z_]+)\"").matcher(list.group(1));
-        while (quoted.find()) biomes.add(MOD + ":" + quoted.group(1));
-        return biomes;
-    }
-
     @Test
-    void theClimateVariantsAreTheAnimalsTables() throws IOException {
-        Map<String, String> tables = Map.of("spawns_warm_variant_farm_animals", "WARM", "spawns_warm_variant_frogs", "WARM",
-                "spawns_cold_variant_farm_animals", "COLD", "spawns_cold_variant_frogs", "COLD_FROGS");
-        for (Map.Entry<String, String> variant : tables.entrySet()) {
+    void theClimateVariantsAreInTheBiomesChosenForThem() {
+        String warm = "desert_oasis tuscan_grove rocky_plains warm_oak_forest dark_jungle_forest mangrove_marsh mountainside_jungle mountainside_forest_warm";
+        String cold = "cold_plains cold_taiga cold_beach rocky_snowy_plains birch_taiga_forest dappled_taiga sparse_dappled_forest dark_taiga_forest "
+                + "pale_taiga mixed_forest rocky_birch_forest cold_swamp";
+        Map<String, String> chosen = Map.of("spawns_warm_variant_farm_animals", warm, "spawns_warm_variant_frogs", warm,
+                "spawns_cold_variant_farm_animals", cold, "spawns_cold_variant_frogs", "cold_swamp cold_plains cold_taiga cold_beach rocky_snowy_plains");
+        for (Map.Entry<String, String> variant : chosen.entrySet()) {
             String path = "worldgen/biome/" + variant.getKey();
-            // The table's biomes, but those vanilla's own tag holds already (a jungle by #is_jungle, say)
+            // Those biomes, but for the ones vanilla's own tag holds already (a jungle by #is_jungle, say)
             JsonObject vanilla = vanilla("minecraft", path);
             Set<String> held = new HashSet<>(values(vanilla));
             held.addAll(nested(values(vanilla), "worldgen/biome"));
-            Set<String> expected = new TreeSet<>(animalsTable(variant.getValue()));
+            Set<String> expected = new TreeSet<>();
+            for (String biome : variant.getValue().split(" ")) expected.add(MOD + ":" + biome);
             expected.removeAll(held);
             Set<String> listed = new TreeSet<>(values(TAGS.get("minecraft:" + path)));
             listed.removeIf(entry -> !entry.startsWith(MOD + ":"));
-            assertEquals(expected, listed, variant.getKey() + " isn't tools/animals.py's " + variant.getValue());
+            assertEquals(expected, listed, variant.getKey());
         }
     }
 

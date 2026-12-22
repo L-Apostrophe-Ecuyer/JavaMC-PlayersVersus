@@ -23,6 +23,7 @@ public class VersusDataGenerator implements DataGeneratorEntrypoint {
         pack.addProvider(VersusPlacedFeatures::new);
         pack.addProvider(VersusEnchantments::new);
         pack.addProvider(VersusStructures::new);
+        pack.addProvider(VersusBiomes::new);
         pack.addProvider(VersusTerrain::new);
         VersusLoot.addTo(pack);
     }
@@ -35,7 +36,7 @@ public class VersusDataGenerator implements DataGeneratorEntrypoint {
         registries.add(Registries.PROCESSOR_LIST, VersusStructures::processorLists);
         registries.add(Registries.TEMPLATE_POOL, VersusStructures::pools);
         registries.add(Registries.STRUCTURE, VersusStructures::structures);
-        registries.add(Registries.BIOME, VersusStructures::biomes);
+        registries.add(Registries.BIOME, VersusBiomes::bootstrap);
         registries.add(Registries.NOISE, VersusTerrain::noises);
         registries.add(Registries.DENSITY_FUNCTION, VersusTerrain::functions);
         registries.add(Registries.MATERIAL_RULE, VersusMaterialRules::bootstrap);

@@ -30,13 +30,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class BiomeDataTest {
 
-    private static final Path DATA = Path.of("src/main/resources/data");
+    private static final Path DATA = ModResources.GENERATED.resolve("data");
     private static final Path ASSETS = Path.of("src/main/resources/assets/players-versus/lang");
     /** The vegetation step's index in a biome's feature steps. */
     private static final int VEGETATION = 9;
     private static final List<String> NEW_BIOMES = List.of("warm_dark_forest", "grassy_wetlands", "mangrove_marsh", "forest_edge", "mixed_forest",
             "old_oak_forest", "prairie", "pale_taiga", "pale_swamp", "rocky_snowy_plains");
-    /** The rock formations (tools/rocks.py), by their structures' names. */
+    /** The rock formations (VersusStructures), by their structures' names. */
     private static final List<String> FORMATIONS = List.of("monolith", "spires", "towers", "great_boulders", "massif");
 
     private static JsonObject read(Path path) throws IOException {
@@ -58,8 +58,9 @@ class BiomeDataTest {
             for (Path file : files.filter(f -> f.toString().endsWith(".json")).toList()) {
                 biomes++;
                 for (JsonElement step : read(file).getAsJsonArray("features")) {
-                    for (JsonElement feature : step.isJsonArray() ? step.getAsJsonArray() : new JsonArray()) {
-                        if (feature.isJsonPrimitive() && !placedFeatureExists(feature.getAsString())) missing.add(file.getFileName() + ": " + feature.getAsString());
+                    // One feature alone in its step is written without a list
+                    for (JsonElement feature : step.isJsonArray() ? step.getAsJsonArray() : List.of(step)) {
+                        if (!placedFeatureExists(feature.getAsString())) missing.add(file.getFileName() + ": " + feature.getAsString());
                     }
                 }
             }

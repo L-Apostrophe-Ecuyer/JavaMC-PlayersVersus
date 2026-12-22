@@ -4,7 +4,10 @@ import static frootloops.versus.datagen.VersusPlacedFeatures.w;
 import static frootloops.versus.datagen.VersusRecipes.block;
 import static frootloops.versus.datagen.VersusRecipes.id;
 
+import com.google.gson.JsonParser;
 import com.mojang.datafixers.util.Pair;
+import frootloops.versus.mod.environment.worldgen.rocks.RockFormationStructure;
+import frootloops.versus.mod.environment.worldgen.rocks.RockTemplate;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricDynamicRegistryProvider;
 import net.minecraft.core.Holder;
@@ -26,8 +29,6 @@ import net.minecraft.util.random.WeightedList;
 import net.minecraft.util.valueproviders.ConstantInt;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.biome.BiomeGenerationSettings;
-import net.minecraft.world.level.biome.BiomeSpecialEffects;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -74,6 +75,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProc
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessorList;
 import net.minecraft.world.level.levelgen.structure.templatesystem.TagMatchTest;
 import net.minecraft.world.level.levelgen.structure.templatesystem.rule.blockentity.AppendLoot;
+import org.apache.commons.lang3.ArrayUtils;
 
 import java.util.EnumMap;
 import java.util.List;
@@ -116,15 +118,6 @@ public class VersusStructures extends FabricDynamicRegistryProvider {
         new Structures(context.lookup(Registries.BIOME), context.lookup(Registries.TEMPLATE_POOL), context::register).own();
     }
 
-    /** Biomes still written in JSON, named by a structure or the ground's materials: stand-ins the pack never gets. */
-    static void biomes(BootstrapContext<Biome> context) {
-        for (String biome : List.of("pv:cold_taiga", "pv:caves/regular_cave", "pv:caves/deep_caves")) {
-            context.register(ResourceKey.create(Registries.BIOME, id(biome)), new Biome.BiomeBuilder().temperature(0).downfall(0)
-                    .specialEffects(new BiomeSpecialEffects.Builder().waterColor(0).build())
-                    .generationSettings(BiomeGenerationSettings.EMPTY).build());
-        }
-    }
-
     @Override
     protected void configure(HolderLookup.Provider registries, Entries entries) {
         ProcessorLists processorLists = new ProcessorLists(entries.getLookup(Registries.BLOCK), entries::add);
@@ -139,6 +132,38 @@ public class VersusStructures extends FabricDynamicRegistryProvider {
         Sets sets = new Sets(entries.getLookup(Registries.STRUCTURE), entries.getLookup(Registries.STRUCTURE_SET), entries::add);
         sets.vanillas();
         sets.own();
+    }
+
+    /** A rock formation: its weight among the others, and its bodies, each a shape (RockShape) whose numbers the seed picks. */
+    private record Formation(String name, int weight, String bodies) {
+    }
+
+    private static final List<Formation> FORMATIONS = List.of(
+            // The leaning egg with its overgrown top and ramp, a stone or two fallen from it
+            new Formation("monolith", 3, """
+                    {"shape": "monolith"}, {"shape": "boulder", "count": [0, 2], "distance": [17, 22], "cover": 0.2}"""),
+            // A great fluted spire with its needle, now and then a tower beyond, piles of fallen rock
+            new Formation("spires", 2, """
+                    {"shape": "spire"}, {"shape": "tower", "count": [0, 1], "distance": [30, 40]},
+                    {"shape": "pile", "count": [1, 2], "distance": [23, 30]}"""),
+            new Formation("towers", 2, """
+                    {"shape": "tower"}, {"shape": "needle", "count": [1, 2], "distance": [15, 20]}"""),
+            // A rounded boulder as tall as a house, smaller ones and piles around it
+            new Formation("great_boulders", 3, """
+                    {"shape": "boulder", "height": [12, 18], "radius": [7, 10], "cover": 0.1},
+                    {"shape": "boulder", "count": [1, 3], "distance": [14, 19], "height": [5, 9]},
+                    {"shape": "pile", "count": [0, 2], "distance": [16, 22]}"""),
+            // A wide mass of fluted cliffs with several tops
+            new Formation("massif", 1, """
+                    {"shape": "massif"}"""));
+    /** Capped for the cold: packed ice where grass and moss would grow, rock under it in place of the earth, and no plants. */
+    private static final String ICY = """
+            , "palette": {"grass": "minecraft:packed_ice", "moss": "minecraft:packed_ice", "soil": "minecraft:stone", "mud": "minecraft:stone", \
+            "plants": []}""";
+
+    /** A rock of these bodies, and a palette if not the gray one. */
+    static RockTemplate rock(String bodies, String palette) {
+        return RockTemplate.fromJson(JsonParser.parseString("{\"bodies\": [" + bodies + "]" + palette + "}").getAsJsonObject());
     }
 
     private static RuleProcessor rules(ProcessorRule... rules) {
@@ -508,6 +533,15 @@ public class VersusStructures extends FabricDynamicRegistryProvider {
             trialTower("_desert", "desert", "badlands", "savanna_plateau");
             trialTower("_snowy", "snowy_taiga", "snowy_plains", "ice_spikes", "ice_caves", "pv:cold_taiga");
             trialTower("_warm", "jungle", "sparse_jungle", "savanna");
+            // The rocky biomes' rocks, the rocky snowy plains' and the cold plains', by the biomes' tags
+            for (String kind : List.of("", "icy_", "scattered_icy_")) {
+                StructureSettings where = new StructureSettings(biomes.getOrThrow(TagKey.create(Registries.BIOME,
+                        id("pv:has_structure/" + kind + "rock_formation"))));
+                for (Formation formation : FORMATIONS) {
+                    structure("pv:rock/" + kind + formation.name, new RockFormationStructure(where,
+                            rock(formation.bodies, kind.isEmpty() ? "" : ICY)));
+                }
+            }
         }
 
         private void structure(String id, Structure structure) {
@@ -552,6 +586,16 @@ public class VersusStructures extends FabricDynamicRegistryProvider {
                     entry("pv:trial_tower", 1));
             set("pv:trail_tower", spread(40, 12, 741493289, 0.4F, BuiltinStructureSets.VILLAGES, 6), entry("pv:trial_tower", 1),
                     entry("pv:trial_tower_cold", 1), entry("pv:trial_tower_snowy", 1), entry("pv:trial_tower_desert", 1));
+            // A set tries its structures in turn until one may stand where it is; in the cold plains they are a third as many
+            set("pv:rock_formations", new RandomSpreadStructurePlacement(7, 3, RandomSpreadType.LINEAR, 1734120691),
+                    ArrayUtils.addAll(rocks(""), rocks("icy_")));
+            set("pv:scattered_icy_rock_formations", new RandomSpreadStructurePlacement(12, 5, RandomSpreadType.LINEAR, 905181357),
+                    rocks("scattered_icy_"));
+        }
+
+        private StructureSelectionEntry[] rocks(String kind) {
+            return FORMATIONS.stream().map(formation -> entry("pv:rock/" + kind + formation.name, formation.weight))
+                    .toArray(StructureSelectionEntry[]::new);
         }
 
         private void set(String id, StructurePlacement placement, StructureSelectionEntry... entries) {

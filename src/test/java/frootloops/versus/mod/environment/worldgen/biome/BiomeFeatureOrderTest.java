@@ -1,5 +1,6 @@
 package frootloops.versus.mod.environment.worldgen.biome;
 
+import frootloops.versus.ModResources;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
@@ -35,7 +36,7 @@ import static org.junit.jupiter.api.Assertions.fail;
 class BiomeFeatureOrderTest {
 
     private static final String BIOMES = "worldgen/biome";
-    private static final Path MOD_DATA = Path.of("src/main/resources/data");
+    private static final Path MOD_DATA = ModResources.GENERATED.resolve("data");
 
     @Test
     void theBiomesAgreeOnTheOrderOfTheirFeatures() throws IOException, URISyntaxException {
