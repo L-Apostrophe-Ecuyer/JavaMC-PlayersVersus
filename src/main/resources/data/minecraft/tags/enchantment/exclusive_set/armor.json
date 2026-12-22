@@ -1,9 +1,0 @@
-{
-  "replace": false,
-  "values": [
-    "minecraft:feather_falling",
-    "players-versus:impact_protection",
-    "players-versus:piercing_protection",
-    "players-versus:magic_protection"
-  ]
-}

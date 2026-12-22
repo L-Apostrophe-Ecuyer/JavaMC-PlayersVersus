@@ -1,5 +1,6 @@
 package frootloops.versus.mod.items_and_effects.fruit;
 
+import frootloops.versus.ModResources;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -18,13 +19,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class LemonsDataTest {
 
-    private static final Path RESOURCES = Path.of("src/main/resources");
     private static final List<String> GONE = List.of("lemon_bush", "lemon_sapling", "lemon_leaves", "lemon_orchards");
 
     @Test
     void theLemonPlantsAreGone() throws IOException {
         List<String> leftOver = new ArrayList<>();
-        try (Stream<Path> files = Files.walk(RESOURCES)) {
+        for (Path root : ModResources.ROOTS) try (Stream<Path> files = Files.walk(root)) {
             for (Path file : files.filter(Files::isRegularFile).toList()) {
                 String name = file.getFileName().toString();
                 if (GONE.stream().anyMatch(name::contains)) leftOver.add(file.toString());
@@ -39,10 +39,9 @@ class LemonsDataTest {
 
     @Test
     void theLemonAndSourStay() throws IOException {
-        Path assets = RESOURCES.resolve("assets/players-versus");
-        for (Path file : List.of(assets.resolve("items/lemon.json"), assets.resolve("textures/item/lemon.png"), assets.resolve("textures/mob_effect/sour.png"))) {
-            assertTrue(Files.exists(file), file + " is gone");
+        for (String file : List.of("items/lemon.json", "textures/item/lemon.png", "textures/mob_effect/sour.png")) {
+            assertTrue(Files.exists(ModResources.find("assets/players-versus/" + file)), file + " is gone");
         }
-        assertTrue(Files.readString(assets.resolve("lang/en_us.json")).contains("\"item.players-versus.lemon\""), "the lemon has no name");
+        assertTrue(Files.readString(ModResources.find("assets/players-versus/lang/en_us.json")).contains("\"item.players-versus.lemon\""), "the lemon has no name");
     }
 }

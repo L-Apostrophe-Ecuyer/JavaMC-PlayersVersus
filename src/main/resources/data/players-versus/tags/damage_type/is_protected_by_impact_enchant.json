@@ -1,8 +1,0 @@
-{
-  "replace": false,
-  "values": [
-    "#minecraft:is_explosion",
-    "minecraft:in_wall",
-    "minecraft:cramming"
-  ]
-}

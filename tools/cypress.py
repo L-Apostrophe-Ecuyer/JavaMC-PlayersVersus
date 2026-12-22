@@ -1,14 +1,12 @@
 #!/usr/bin/env python3
-"""Writes the cypress leaves' assets and data: run from the repository root with vanilla's extracted assets and data.
+"""Draws the cypress leaves: run from the repository root with vanilla's extracted assets.
 
-    python3 tools/cypress.py <vanilla>     (<vanilla> holds assets/minecraft and data/minecraft, from the game's jars)
+    python3 tools/cypress.py <vanilla>     (<vanilla> holds assets/minecraft, from the game's jars)
 
 Cypress leaves are the cypress's lighter leaves, its highlights among its spruce leaves (CypressFoliagePlacer): spruce
 leaves' texture given azalea leaves' colours, shade for shade (the darkest of spruce's greys takes azalea's darkest
 green, the lightest its lightest), untinted, so they're the same yellow-green in every biome, and mipmapped as spruce
-leaves are (their texture's metadata: dark_cutout, so fast leaves, drawn opaque, show their gaps dark). Otherwise they're
-spruce leaves: their loot table (spruce saplings and sticks; themselves to shears or silk touch), the leaves tags, the
-names.
+leaves are (their texture's metadata: dark_cutout, so fast leaves, drawn opaque, show their gaps dark).
 """
 import json
 import os
@@ -16,8 +14,7 @@ import sys
 
 from PIL import Image
 
-from lemons import ASSETS, DATA, MOD, add_names, write_json
-from tagfiles import add_to_tag, prune_all, use_vanilla
+TEXTURE = os.path.join("src", "main", "resources", "assets", "players-versus", "textures", "block", "cypress_leaves.png")
 
 
 def luminance(colour):
@@ -45,27 +42,10 @@ def recoloured(spruce, azalea):
 def main(vanilla):
     textures = os.path.join(vanilla, "assets", "minecraft", "textures", "block")
     image = recoloured(Image.open(os.path.join(textures, "spruce_leaves.png")), Image.open(os.path.join(textures, "azalea_leaves.png")))
-    path = os.path.join(ASSETS, MOD, "textures", "block", "cypress_leaves.png")
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    image.save(path)
-    with open(os.path.join(textures, "spruce_leaves.png.mcmeta")) as file:
-        write_json(ASSETS, f"{MOD}/textures/block/cypress_leaves.png.mcmeta", json.load(file))
-    # Untinted, as the azalea's leaves are (cube_all, no tint index)
-    write_json(ASSETS, f"{MOD}/models/block/cypress_leaves.json", {"parent": "minecraft:block/cube_all", "textures": {"all": f"{MOD}:block/cypress_leaves"}})
-    write_json(ASSETS, f"{MOD}/blockstates/cypress_leaves.json", {"variants": {"": {"model": f"{MOD}:block/cypress_leaves"}}})
-    write_json(ASSETS, f"{MOD}/items/cypress_leaves.json", {"model": {"type": "minecraft:model", "model": f"{MOD}:block/cypress_leaves"}})
-
-    with open(os.path.join(vanilla, "data", "minecraft", "loot_table", "blocks", "spruce_leaves.json")) as file:
-        table = json.loads(file.read().replace("minecraft:spruce_leaves", f"{MOD}:cypress_leaves"))
-    table["random_sequence"] = f"{MOD}:blocks/cypress_leaves"
-    write_json(DATA, f"{MOD}/loot_table/blocks/cypress_leaves.json", table)
-
-    use_vanilla(vanilla)
-    add_to_tag("minecraft/tags/block/leaves.json", f"{MOD}:cypress_leaves")
-    add_to_tag("minecraft/tags/item/leaves.json", f"{MOD}:cypress_leaves")
-    prune_all()
-    add_names({"en": {"block.players-versus.cypress_leaves": "Cypress Leaves"},
-               "fr": {"block.players-versus.cypress_leaves": "Feuilles de cyprès"}})
+    image.save(TEXTURE)
+    with open(os.path.join(textures, "spruce_leaves.png.mcmeta")) as read, open(TEXTURE + ".mcmeta", "w", newline="\n") as written:
+        json.dump(json.load(read), written, indent=2)
+        written.write("\n")
 
 
 if __name__ == "__main__":

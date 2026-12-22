@@ -6,7 +6,7 @@ description: How to work on the Players Versus Fabric mod (frootloops.versus, Mi
 # Players Versus
 
 Read `ARCHITECTURE.md` first: the layout, the systems table (which classes and data make each feature), the world
-type, the generators in `tools/`, and the porting checklist. The README says what the mod does.
+type, the generated data, and the porting checklist. The README says what the mod does.
 
 ## Commands
 
@@ -21,8 +21,9 @@ type, the generators in `tools/`, and the porting checklist. The README says wha
 - Tunables go in `VersusSettings`. New mixins go in `players-versus.mixins.json` or the client one, or they do nothing.
 - Prefer a Fabric API event or registry, then a targeted injection, to a mixin `@Overwrite`. Private members go
   through `players-versus.accesswidener`, not accessor mixins.
-- Never hand-edit a file a generator in `tools/` writes: change the generator and rerun it. Every generator rewrites
-  its outputs byte for byte when nothing changed. Tags keep `tools/tagfiles.py`'s rules, which `TagAuditTest` checks.
+- Data and assets that fill a template are written by `src/datagen` as the build runs: change the provider, never add a
+  JSON file for them. Tags are lines in `VersusTags`; `TagAuditTest` checks their rules. Pictures a script in `tools/`
+  draws are redrawn by it, byte for byte when nothing changed.
 - `data/minecraft/...` overrides change vanilla's own world types too, not only the Players Versus one.
 - Unit tests cannot create `ItemStack`s (components bind only when data loads): use a game test, and list a new game
   test class in `src/gametest/resources/fabric.mod.json`.

@@ -3,6 +3,7 @@ package frootloops.versus.datagen;
 import static frootloops.versus.datagen.VersusRecipes.block;
 import static frootloops.versus.datagen.VersusRecipes.item;
 
+import frootloops.versus.mod.environment.blocks.trees.TreeBlock;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricBlockLootSubProvider;
 import net.minecraft.advancements.predicates.DataComponentMatchers;
@@ -22,6 +23,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.loot.IntLimit;
 import net.minecraft.world.level.storage.loot.LootPool;
 import net.minecraft.world.level.storage.loot.LootTable;
@@ -66,6 +68,10 @@ public class VersusBlockLoot extends FabricBlockLootSubProvider {
 
     @Override
     public void generate() {
+        for (Block block : BuiltInRegistries.BLOCK) {
+            if (block instanceof TreeBlock tree) table("pv:" + BuiltInRegistries.BLOCK.getKey(tree).getPath(), createSingleItemTable(tree.log()));
+        }
+        table("pv:cypress_leaves", createLeavesDrops(block("pv:cypress_leaves"), Blocks.SPRUCE_SAPLING, NORMAL_LEAVES_SAPLING_CHANCES));
         // Itself (or another block) if it survives the explosion
         for (String id : List.of("pv:brown_clay_brick_stairs", "pv:brown_mud_brick_stairs", "pv:creeper_spore_blossom", "pv:cut_lapis",
                 "pv:cut_lapis_stairs", "pv:dripstone_brick_stairs", "pv:dripstone_brick_wall", "pv:dripstone_bricks", "pv:dripstone_pillar",

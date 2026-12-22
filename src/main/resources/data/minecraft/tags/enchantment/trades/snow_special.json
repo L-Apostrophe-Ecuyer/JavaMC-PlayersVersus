@@ -1,8 +1,0 @@
-{
-  "replace": true,
-  "values": [
-    "minecraft:silk_touch",
-    "minecraft:unbreaking",
-    "minecraft:density"
-  ]
-}

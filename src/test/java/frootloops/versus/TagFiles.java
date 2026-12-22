@@ -23,12 +23,13 @@ import java.util.Set;
 import java.util.stream.Stream;
 
 /**
- * The mod's tag files, and what a tag holds as the game merges them with its own (vanilla's tags read from the game's jar)
- * and follows the tags nested in them: what the tests ask of a tag is what it holds, not which file says so.
+ * The mod's tag files (VersusTags writes them), and what a tag holds as the game merges them with its own (vanilla's
+ * tags read from the game's jar) and follows the tags nested in them: what the tests ask of a tag is what it holds, not
+ * which file says so.
  */
 public final class TagFiles {
 
-    public static final Path DATA = Path.of("src/main/resources/data");
+    private static final Path DATA = ModResources.GENERATED.resolve("data");
     /** The registries whose tags the mod has, longest first so that worldgen/biome isn't taken for worldgen. */
     private static final List<String> REGISTRIES = List.of("worldgen/world_preset", "worldgen/structure", "worldgen/biome", "entity_type",
             "damage_type", "enchantment", "block", "item");

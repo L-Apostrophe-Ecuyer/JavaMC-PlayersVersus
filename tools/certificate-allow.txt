@@ -4,10 +4,8 @@
 
 # --- unreferenced ---
 
-# Ids the Java builds at run time: the blight's and the watchling's grey steps (PaleSight), the angry brows per model
-# (AngryBrowsLayer), and the wolves' looks (texture(name) in PaleWolfEntity and ZombieWolfEntity)
-unreferenced: src/main/resources/assets/players-versus/post_effect/blight_*.json is named nowhere
-unreferenced: src/main/resources/assets/players-versus/post_effect/watchling_*.json is named nowhere
+# Ids the Java builds at run time: the angry brows per model (AngryBrowsLayer), and the wolves' looks (texture(name) in
+# PaleWolfEntity and ZombieWolfEntity)
 unreferenced: src/main/resources/assets/players-versus/textures/entity/angry_brows/*.png is named nowhere
 unreferenced: src/main/resources/assets/players-versus/textures/entity/pale_wolf*.png is named nowhere
 unreferenced: src/main/resources/assets/players-versus/textures/entity/zombie_wolf*.png is named nowhere

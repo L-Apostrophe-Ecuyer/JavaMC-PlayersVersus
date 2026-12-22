@@ -1,43 +1,21 @@
 #!/usr/bin/env python3
-"""Writes the lemon's assets: run from the repository root.
+"""Draws the lemon (the item) and Sour's effect icon (a lemon slice): run from the repository root.
 
     python3 tools/lemons.py
-
-The lemon (item: its texture, model and item definition), Sour's effect icon (a lemon slice) and their names in every
-language file. Nothing grows lemons now: the lemon trees of earlier versions (stripped oak logs under lemon leaves) and
-the two-block lemon bushes that followed them are gone. The helpers here (write_json, add_names) are tools/cypress.py's
-too; tags are written with tools/tagfiles.py.
 """
-import json
-import os
 import math
+import os
 import sys
 
 from PIL import Image
 
-MOD = "players-versus"
-ASSETS = os.path.join("src", "main", "resources", "assets")
-DATA = os.path.join("src", "main", "resources", "data")
+TEXTURES = os.path.join("src", "main", "resources", "assets", "players-versus", "textures")
 
 LEMON = (247, 224, 74, 255)
 LEMON_LIGHT = (255, 244, 140, 255)
 LEMON_SHADE = (205, 168, 40, 255)
 LEMON_DARK = (150, 116, 26, 255)
 STEM = (86, 112, 38, 255)
-
-
-def write_json(root, path, value):
-    path = os.path.join(root, path)
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w", newline="\n") as file:
-        json.dump(value, file, indent=2)
-        file.write("\n")
-
-
-def save(image, path):
-    path = os.path.join(ASSETS, MOD, "textures", path)
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    image.save(path)
 
 
 def lemon_item():
@@ -84,56 +62,8 @@ def sour_icon():
     return image
 
 
-def assets():
-    save(lemon_item(), "item/lemon.png")
-    save(sour_icon(), "mob_effect/sour.png")
-    models = f"{MOD}/models"
-    write_json(ASSETS, f"{models}/item/lemon.json", {"parent": "minecraft:item/generated", "textures": {"layer0": f"{MOD}:item/lemon"}})
-    write_json(ASSETS, f"{MOD}/items/lemon.json", {"model": {"type": "minecraft:model", "model": f"{MOD}:item/lemon"}})
-
-
-NAMES = {
-    "en": {
-        "item.players-versus.lemon": "Lemon",
-        "effect.players-versus.sour": "Sour",
-    },
-    "fr": {
-        "item.players-versus.lemon": "Citron",
-        "effect.players-versus.sour": "Acidité",
-    },
-}
-
-
-def add_names(names):
-    """
-    Adds these names to every language file of both namespaces the mod keeps them in (English or French by file), as a
-    group of their own before the closing brace: the files group their names with blank lines, which rewriting them
-    whole would lose. Names a file already has are left as they are.
-    """
-    for namespace in [MOD, "minecraft"]:
-        folder = os.path.join(ASSETS, namespace, "lang")
-        for file_name in sorted(os.listdir(folder)):
-            path = os.path.join(folder, file_name)
-            with open(path, encoding="utf-8") as file:
-                text = file.read()
-            present = json.loads(text)
-            new = {key: value for key, value in names["fr" if file_name.startswith("fr_") else "en"].items() if key not in present}
-            if not new:
-                continue
-            body = text.rstrip()
-            assert body.endswith("}"), path
-            body = body[:-1].rstrip()
-            lines = ",\n".join(f"  {json.dumps(key, ensure_ascii=False)}: {json.dumps(value, ensure_ascii=False)}" for key, value in new.items())
-            with open(path, "w", encoding="utf-8", newline="\n") as file:
-                file.write(body + ",\n\n" + lines + "\n}\n")
-
-
-def main():
-    assets()
-    add_names(NAMES)
-
-
 if __name__ == "__main__":
     if len(sys.argv) != 1:
         sys.exit(__doc__)
-    main()
+    lemon_item().save(os.path.join(TEXTURES, "item", "lemon.png"))
+    sour_icon().save(os.path.join(TEXTURES, "mob_effect", "sour.png"))

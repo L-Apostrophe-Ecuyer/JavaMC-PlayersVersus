@@ -1,5 +1,11 @@
 package frootloops.versus.datagen;
 
+import com.google.gson.JsonParser;
+import com.mojang.math.OctahedralGroup;
+import frootloops.versus.mod.environment.blocks.CreeperSporeBlock;
+import frootloops.versus.mod.environment.blocks.WheatGrassBlock;
+import frootloops.versus.mod.environment.blocks.mushrooms.StagedMushroomBlock;
+import frootloops.versus.mod.environment.blocks.trees.TreeBlock;
 import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
 import net.minecraft.client.data.models.BlockModelGenerators;
@@ -7,23 +13,45 @@ import net.minecraft.client.data.models.ItemModelGenerators;
 import net.minecraft.client.data.models.ItemModelOutput;
 import net.minecraft.client.data.models.MultiVariant;
 import net.minecraft.client.data.models.blockstates.BlockModelDefinitionGenerator;
+import net.minecraft.client.data.models.blockstates.ConditionBuilder;
+import net.minecraft.client.data.models.blockstates.MultiPartGenerator;
+import net.minecraft.client.data.models.blockstates.MultiVariantGenerator;
+import net.minecraft.client.data.models.blockstates.PropertyDispatch;
 import net.minecraft.client.data.models.model.ItemModelUtils;
 import net.minecraft.client.data.models.model.ModelInstance;
+import net.minecraft.client.data.models.model.ModelLocationUtils;
 import net.minecraft.client.data.models.model.ModelTemplate;
 import net.minecraft.client.data.models.model.TextureMapping;
 import net.minecraft.client.data.models.model.TextureSlot;
+import net.minecraft.client.renderer.block.dispatch.Variant;
+import net.minecraft.client.renderer.block.dispatch.VariantMutator;
+import net.minecraft.client.renderer.item.ItemModel;
+import net.minecraft.client.renderer.item.RangeSelectItemModel;
+import net.minecraft.client.renderer.item.properties.numeric.CompassAngle;
+import net.minecraft.client.renderer.item.properties.numeric.CompassAngleState;
+import net.minecraft.client.renderer.item.properties.numeric.Damage;
+import net.minecraft.client.renderer.item.properties.select.TrimMaterialProperty;
 import net.minecraft.client.resources.model.sprite.Material;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.DyeColor;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.RotatedPillarBlock;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.Property;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import java.util.function.Function;
+import java.util.stream.IntStream;
 
 /**
  * The models, blockstates and item definitions that only fill in a template, one line each, or one loop for a set.
@@ -64,6 +92,19 @@ public class VersusModels extends FabricModelProvider {
                 model("block/cobblestone/" + shape[0] + "/" + look, "block/" + shape[1], "bottom=" + texture, "side=" + texture, "top=" + texture);
             }
         }
+        this.states.accept(BlockModelGenerators.createSimpleBlock(Blocks.COBBLESTONE, cobblestone("block")));
+        this.states.accept(BlockModelGenerators.createSlab(Blocks.COBBLESTONE_SLAB,
+                cobblestone("slab"), cobblestone("slab_top"), cobblestone("block")));
+        this.states.accept(BlockModelGenerators.createStairs(Blocks.COBBLESTONE_STAIRS,
+                cobblestone("stairs_inner"), cobblestone("stairs"), cobblestone("stairs_outer")));
+        // Stone that hides silverfish: vanilla's stone or one of three of its own, either way round
+        List<Variant> infested = new ArrayList<>();
+        for (List<String> looks : List.of(List.of("stone", "stone_mirrored"), List.of("infested_stone_1", "infested_stone_2"), List.of("infested_stone_3"))) {
+            for (VariantMutator turn : List.of(BlockModelGenerators.NOP, BlockModelGenerators.Y_ROT_180)) {
+                for (String look : looks) infested.add(plain("block/" + look).with(turn));
+            }
+        }
+        this.states.accept(BlockModelGenerators.createSimpleBlock(Blocks.INFESTED_STONE, BlockModelGenerators.variants(infested.toArray(Variant[]::new))));
         // Terracotta with cobbled ends
         List<String> terracottas = new ArrayList<>(List.of("terracotta"));
         for (DyeColor colour : DyeColor.values()) terracottas.add(colour.getSerializedName() + "_terracotta");
@@ -78,7 +119,13 @@ public class VersusModels extends FabricModelProvider {
             model(slab + "_double", "block/cube_column", "end=" + full, "side=" + slab + "_side");
             slabState("polished_" + stone + "_slab", slab, slab + "_top", slab + "_double");
         }
+        // The one-face parents of the tree blocks' models; a lying log's up face is turned half round, as vanilla's is
+        for (Direction face : Direction.values()) treeFace(face.getSerializedName(), face, "");
+        treeFace("up_horizontal", Direction.UP, ", \"rotation\": 180");
+        for (Block block : BuiltInRegistries.BLOCK) if (block instanceof TreeBlock tree) tree(tree);
+        varied(generators);
         block("moss_carpet", "block/moss_carpet_with_sides");
+        block("pv:cypress_leaves", "block/cube_all", "all=pv:block/cypress_leaves");
         block("pv:brown_clay", "block/packed_mud");
         slabState("pv:brown_clay_brick_slab", "block/mud_brick_slab", "block/mud_brick_slab_top", "block/mud_bricks");
         stairsState("pv:brown_clay_brick_stairs", "block/mud_brick_stairs");
@@ -215,6 +262,10 @@ public class VersusModels extends FabricModelProvider {
     public void generateItemModels(ItemModelGenerators generators) {
         this.models = generators.modelOutput;
         this.items = generators.itemModelOutput;
+        for (Block block : BuiltInRegistries.BLOCK) {
+            if (!(block instanceof TreeBlock tree)) continue;
+            this.items.accept(tree.asItem(), ItemModelUtils.plainModel(ModelLocationUtils.getModelLocation(tree.log())));
+        }
         for (Identifier concentrate : BuiltInRegistries.ITEM.keySet()) {
             if (!concentrate.getNamespace().equals("players-versus") || !concentrate.getPath().startsWith("concentrate_of_")) continue;
             String model = "pv:item/concentrates/" + concentrate.getPath();
@@ -224,14 +275,35 @@ public class VersusModels extends FabricModelProvider {
         for (String tool : List.of("axe", "hoe", "pickaxe", "shovel", "sword")) {
             model("pv:item/copper_equipment/copper_" + tool, "item/handheld", "layer0=pv:item/copper_" + tool);
             model("pv:item/copper_equipment_exposed/copper_" + tool, "item/handheld", "layer0=pv:item/copper_" + tool + "_exposed");
+            // It greens as it wears
+            this.items.accept(VersusRecipes.item("pv:copper_" + tool), ItemModelUtils.rangeSelect(new Damage(true), List.of(
+                    ItemModelUtils.override(plainModel("item/copper_" + tool), 0),
+                    ItemModelUtils.override(plainModel("pv:item/copper_equipment/copper_" + tool), 0.6f),
+                    ItemModelUtils.override(plainModel("pv:item/copper_equipment_exposed/copper_" + tool), 0.85f))));
         }
         // Exposed copper armour with each trim; copper's own trim is a darker one
+        List<String> trims = List.of("quartz", "iron", "netherite", "redstone", "copper", "gold", "emerald", "diamond", "lapis", "amethyst", "resin");
         for (String piece : List.of("helmet", "chestplate", "leggings", "boots")) {
-            for (String trim : List.of("amethyst", "copper", "diamond", "emerald", "gold", "iron", "lapis", "netherite", "quartz", "redstone", "resin")) {
+            armour("pv:copper_" + piece, "item/copper_" + piece, trims);
+            armour("pv:copper_" + piece + "_waxed", "item/copper_" + piece, trims);
+            armour("pv:copper_" + piece + "_exposed", "pv:item/copper_equipment_exposed/copper_" + piece, trims);
+            model("pv:item/copper_equipment_exposed/copper_" + piece, "item/generated", "layer0=pv:item/copper_" + piece + "_exposed");
+            for (String trim : trims) {
                 model("pv:item/copper_equipment_exposed/copper_" + piece + "_" + trim + "_trim", "item/generated", "layer0=pv:item/copper_" + piece + "_exposed",
                         "layer1=" + (trim.equals("copper") ? "pv:item/trims/" + piece + "_trim_copper_darker" : "trims/items/" + piece + "_trim_" + trim));
             }
         }
+        // Vanilla's needle, half a step at its first and last looks
+        List<RangeSelectItemModel.Entry> needle = new ArrayList<>();
+        for (int look = 0; look <= 32; look++) {
+            needle.add(ItemModelUtils.override(plainModel("item/recovery_compass_%02d".formatted((look + 16) % 32)), Math.max(0, look - 0.5f)));
+        }
+        this.items.accept(VersusRecipes.item("pv:recovery_compass"),
+                ItemModelUtils.rangeSelect(new CompassAngle(true, CompassAngleState.CompassTarget.RECOVERY), 32, needle));
+        this.items.accept(VersusRecipes.item("pv:fallen_leaves"),
+                ItemModelUtils.tintedModel(VersusRecipes.id("pv:item/fallen_leaves"), ItemModelUtils.constantTint(-12012264)));
+        item("pv:cypress_leaves", "pv:block/cypress_leaves");
+        flat("pv:lemon");
         item("pv:brown_clay", "block/packed_mud");
         flat("pv:brown_clay_ball");
         item("pv:brown_clay_brick_slab", "block/mud_brick_slab");
@@ -306,6 +378,44 @@ public class VersusModels extends FabricModelProvider {
         flat("pv:zombie_wolf_spawn_egg");
     }
 
+    /** Blocks that look different by a property, or by where they stand. */
+    private void varied(BlockModelGenerators generators) {
+        byProperty("redstone_ore", BlockStateProperties.LIT, lit -> "block/redstone_ore" + (lit ? "_on" : ""));
+        byProperty("deepslate_redstone_ore", BlockStateProperties.LIT, lit -> "block/deepslate_redstone_ore" + (lit ? "_on" : ""));
+        byProperty("sugar_cane", BlockStateProperties.AGE_15, age -> age < 3 ? "pv:block/sugar_cane_young" : age < 11 ? "pv:block/sugar_cane_growing"
+                : age < 15 ? "pv:block/sugar_cane_grown" : "block/sugar_cane");
+        for (String wart : List.of("corrupted_wart", "withered_wart")) {
+            byProperty("pv:" + wart, BlockStateProperties.AGE_3, age -> "pv:block/" + wart + "_stage" + (age + 1) / 2);
+        }
+        for (String plant : List.of("wheat_grass", "wild_wheat")) {
+            byProperty("pv:" + plant, WheatGrassBlock.IS_MUDDY, muddy -> "pv:block/" + plant + (muddy ? "_muddy" : ""));
+        }
+        for (String colour : List.of("brown", "red")) {
+            byProperty("pv:" + colour + "_mushrooms", StagedMushroomBlock.MUSHROOMS,
+                    many -> many == 1 ? "block/" + colour + "_mushroom" : "pv:block/" + colour + "_mushrooms_" + many);
+        }
+        byProperty("pv:pale_shroom", StagedMushroomBlock.MUSHROOMS, many -> "pv:block/pale_shroom_" + many);
+        for (int many = 2; many <= 3; many++) {
+            model("pv:block/pale_shroom_" + many, "pv:block/brown_mushrooms_" + many, "short=pv:block/pale_shroom", "tall=pv:block/pale_shroom_tall");
+        }
+        byProperty("pv:creeper_spore_blossom", CreeperSporeBlock.AGE, age -> "pv:block/creeper_spore_blossom" + age);
+        model("pv:block/creeper_spore_blossom1", "pv:block/creeper_spore_blossom0", "flower=pv:block/creeper_spore1", "particle=pv:block/creeper_spore1");
+        generators.createSegmentedBlock(VersusRecipes.block("pv:fallen_leaves"),
+                variant("block/leaf_litter_1"), when -> when.term(BlockStateProperties.SEGMENT_AMOUNT, 1),
+                variant("block/leaf_litter_2"), when -> when.term(BlockStateProperties.SEGMENT_AMOUNT, 2, 3),
+                variant("block/leaf_litter_3"), when -> when.term(BlockStateProperties.SEGMENT_AMOUNT, 3),
+                variant("block/leaf_litter_4"), when -> when.term(BlockStateProperties.SEGMENT_AMOUNT, 4));
+        this.states.accept(BlockModelGenerators.createSimpleBlock(Blocks.FIREFLY_BUSH, looks("block/firefly_bush", "block/firefly_bush",
+                "block/firefly_bush_emissive", "block/firefly_bush_emissive1", "block/firefly_bush_emissive2")));
+        this.states.accept(BlockModelGenerators.createSimpleBlock(VersusRecipes.block("pv:smoldering_torch"),
+                looks("pv:block/smoldering_torch_0", "pv:block/smoldering_torch_1", "pv:block/smoldering_torch_2")));
+        wallTorch("pv:smoldering_wall_torch", looks("pv:block/smoldering_wall_torch_0", "pv:block/smoldering_wall_torch_1",
+                "pv:block/smoldering_wall_torch_2"));
+        wallTorch("pv:extinguished_wall_torch", variant("pv:block/extinguished_wall_torch"));
+        this.states.accept(BlockModelGenerators.createRotatedPillarWithHorizontalVariant(VersusRecipes.block("pv:dripstone_pillar"),
+                variant("pv:block/dripstone_pillar"), variant("pv:block/dripstone_pillar_horizontal")));
+    }
+
     /** A model filling in its parent's textures. */
     private void model(String id, String parent, String... textures) {
         TextureSlot[] slots = new TextureSlot[textures.length];
@@ -377,6 +487,71 @@ public class VersusModels extends FabricModelProvider {
 
     private void item(String item, String model) {
         this.items.accept(VersusRecipes.item(item), ItemModelUtils.plainModel(VersusRecipes.id(model)));
+    }
+
+    /** Armour that shows its trim: the model for each material is the plain one's name and the material's. */
+    private void armour(String item, String model, List<String> trims) {
+        this.items.accept(VersusRecipes.item(item), ItemModelUtils.select(new TrimMaterialProperty(), plainModel(model), trims.stream()
+                .map(trim -> ItemModelUtils.when(ResourceKey.create(Registries.TRIM_MATERIAL, VersusRecipes.id(trim)),
+                        plainModel(model + "_" + trim + "_trim"))).toList()));
+    }
+
+    private static ItemModel.Unbaked plainModel(String model) {
+        return ItemModelUtils.plainModel(VersusRecipes.id(model));
+    }
+
+    /** A block with one model for each value of a property. */
+    private <T extends Comparable<T>> void byProperty(String block, Property<T> property, Function<T, String> model) {
+        this.states.accept(MultiVariantGenerator.dispatch(VersusRecipes.block(block))
+                .with(PropertyDispatch.initial(property).generate(value -> variant(model.apply(value)))));
+    }
+
+    private void wallTorch(String block, MultiVariant looks) {
+        this.states.accept(MultiVariantGenerator.dispatch(VersusRecipes.block(block), looks).with(BlockModelGenerators.ROTATION_TORCH));
+    }
+
+    private void treeFace(String name, Direction face, String turn) {
+        this.models.accept(VersusRecipes.id("pv:block/tree_face/" + name), () -> JsonParser.parseString("""
+                {"parent": "minecraft:block/block", "elements": [{"from": [0, 0, 0], "to": [16, 16, 16],
+                "faces": {"%1$s": {"texture": "#texture", "cullface": "%1$s"%2$s}}}]}"""
+                .formatted(face.getSerializedName(), turn)));
+    }
+
+    /** A tree block: on each side its log's bark, or the cut wood under it, turned with the log. */
+    private void tree(TreeBlock tree) {
+        String name = "pv:block/" + BuiltInRegistries.BLOCK.getKey(tree).getPath() + "/", log = BuiltInRegistries.BLOCK.getKey(tree.log()).getPath();
+        MultiPartGenerator parts = MultiPartGenerator.multiPart(tree);
+        for (boolean bark : new boolean[]{true, false}) {
+            String look = bark ? "_bark" : "_cut", texture = "texture=block/" + (bark ? "" : "stripped_") + log, particle = "particle=block/" + log;
+            model(name + "up_horizontal" + look, "pv:block/tree_face/up_horizontal", texture + "_top", particle);
+            for (Direction face : Direction.values()) {
+                String model = name + face.getSerializedName() + look;
+                model(model, "pv:block/tree_face/" + face.getSerializedName(), texture + (face.getAxis().isVertical() ? "_top" : ""), particle);
+                MultiVariant upright = variant(model), lying = face == Direction.UP ? variant(name + "up_horizontal" + look) : upright;
+                Direction north = OctahedralGroup.BLOCK_ROT_X_90.rotate(face), east = OctahedralGroup.BLOCK_ROT_Y_90.rotate(north);
+                parts.with(side(Direction.Axis.Y, face, bark), upright)
+                        .with(side(Direction.Axis.Z, north, bark), lying.with(BlockModelGenerators.X_ROT_90))
+                        .with(side(Direction.Axis.X, east, bark), lying.with(BlockModelGenerators.X_ROT_90.then(BlockModelGenerators.Y_ROT_90)));
+            }
+        }
+        this.states.accept(parts);
+    }
+
+    private static ConditionBuilder side(Direction.Axis axis, Direction side, boolean bark) {
+        return BlockModelGenerators.condition().term(RotatedPillarBlock.AXIS, axis).term(TreeBlock.FACES.get(side), bark);
+    }
+
+    private static MultiVariant cobblestone(String shape) {
+        return looks(IntStream.range(0, 5).mapToObj(look -> "block/cobblestone/" + shape + "/" + look).toArray(String[]::new));
+    }
+
+    /** One of these models at each place, as likely as each other. */
+    private static MultiVariant looks(String... models) {
+        return BlockModelGenerators.variants(Arrays.stream(models).map(VersusModels::plain).toArray(Variant[]::new));
+    }
+
+    private static Variant plain(String model) {
+        return BlockModelGenerators.plainModel(VersusRecipes.id(model));
     }
 
     private static MultiVariant variant(String model) {

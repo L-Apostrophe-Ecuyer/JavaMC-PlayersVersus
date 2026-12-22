@@ -1,7 +1,0 @@
-{
-  "parent": "players-versus:block/tree_face/down",
-  "textures": {
-    "texture": "minecraft:block/birch_log_top",
-    "particle": "minecraft:block/birch_log"
-  }
-}

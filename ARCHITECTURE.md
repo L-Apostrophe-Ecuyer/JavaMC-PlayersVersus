@@ -61,7 +61,7 @@ only when data loads): anything needing an `ItemStack` is a game test. A new gam
 | Fruit (lemons, Sour) | `mod/items_and_effects/fruit` | |
 | Enchanting table, anvil, the mod's enchantments | `mixin/enchantments`, `mod/enchantments` | `data/*/enchantment`, `enchantment_provider` |
 | Leaves (move through them, litter, reach) | `mod/environment/blocks/leaves`, client `LeavesRustling`, `LeavesView` | |
-| Trees (tree blocks, felling, toppling, roots) | `mod/environment/blocks/trees`, client `ClientTopples` | tree blocks' models and loot from `tools/tree-blocks.py` |
+| Trees (tree blocks, felling, toppling, roots) | `mod/environment/blocks/trees`, client `ClientTopples` | `VersusModels`, `VersusBlockLoot`, `VersusTags` |
 | Mud and clay moisture | `mod/environment/blocks/clays` | |
 | Mushrooms (staged, rings, blight exposure) | `mod/environment/blocks/mushrooms` | |
 | Sulfur pools and spikes | `mod/environment/blocks/sulfur`, `features/PoolGeysersFeature` | `worldgen/feature/sulfur_pool` |
@@ -97,29 +97,25 @@ only when data loads): anything needing an `ItemStack` is a game test. A new gam
 - `data/players-versus` is the mod's own data. `data/minecraft` overrides vanilla's files (loot, worldgen, tags) or
   adds to its tags.
 - Data written by code (`src/datagen`, Fabric's data generation): every recipe, one line each in `VersusRecipes`, the
-  advancements that unlock them, one line each in `RecipeUnlocks`, and what blocks drop, in `VersusBlockLoot` (but the
-  tree blocks' and cypress leaves', written by `tools/`). Also the assets that only fill in a template, in
-  `VersusModels`: block states, models and item definitions, a loop for each family (biles, cobblestone looks,
-  terracotta, concentrates, copper tools and trims) and one line for each of the rest. The irregular ones (multipart
-  and per-property block states, models with their own elements, items that switch model) stay in `assets/`. And the
+  advancements that unlock them, one line each in `RecipeUnlocks`, what blocks drop, in `VersusBlockLoot`, and every
+  tag, one line each in `VersusTags`. Also the assets that only fill in a template, in `VersusModels`: block states,
+  models and item definitions, a loop for each family (tree blocks, biles, cobblestone looks, terracotta, concentrates,
+  copper gear and trims) and one line for each of the rest; and the Blight's and the watchlings' screen effects
+  (`VersusPostEffects`). Models with elements of their own stay in `assets/`, as do the potions' item definitions (which
+  name potions, and the game's model writer cannot). And the
   worldgen: the biomes, each as its differences from the game's nearest one (`VersusBiomes`), features and where they are
   placed (`VersusFeatures`, `VersusPlacedFeatures`), structures and their pieces and the rock formations
   (`VersusStructures`), the terrain's noises, density functions, carvers and noise settings (`VersusTerrain`) and what
   the ground is made of (`VersusMaterialRules`); the enchantments; the other loot tables (`VersusLoot`). The build
   runs it (`runDatagen`, skipped when nothing changed) into `build/generated/datagen`, a resource set of its own
   (`generated`) that the jar and every run include; none of it is committed.
-- Some data is written by generators in `tools/`. Each is run from the repository root, most with vanilla's extracted
-  data as an argument, and each rewrites its outputs identically when nothing changed:
-  - `tree-blocks.py`, `cypress.py`, `lemons.py`: tree blocks, the cypress, the lemon;
-  - `post-effects.py`: the Blight's screen effects;
-  - `tagfiles.py`: the rules every tag file keeps (no entry twice, none a nested tag holds). `TagAuditTest` checks
-    them.
-- Textures and sounds made by script (`blight-art`, `watchling*`, `wolves`, `undead-animals`, `pale-villager`,
-  `mushroom-mobs`, `staged-mushrooms`, `pale-wolf-howl`) need Pillow, numpy or ffmpeg. Their outputs are committed.
+- Textures and sounds made by script (in `tools/`: `cypress`, `lemons`, `blight-art`, `watchling*`, `wolves`,
+  `undead-animals`, `pale-villager`, `mushroom-mobs`, `staged-mushrooms`, `pale-wolf-howl`) need Pillow, numpy or
+  ffmpeg. Their outputs are committed.
 - Language: `en_us` and `fr_fr` are the sources; the build writes the regional copies (en_au, en_ca, en_gb, en_za, en_ud,
   fr_ca).
 - Textures are stored losslessly optimised (`oxipng -o max --strip safe`): run it on a new or edited texture. The three
-  the data generators write (cypress leaves, lemon, Sour) are left as they write them.
+  `cypress` and `lemons` draw (cypress leaves, lemon, Sour) are left as they write them.
 
 ## Porting to a new version
 

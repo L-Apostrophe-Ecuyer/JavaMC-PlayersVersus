@@ -18,7 +18,7 @@ import org.slf4j.LoggerFactory;
 import java.util.List;
 
 /**
- * What the pale do to a player's sight, as screen effects (assets/players-versus/post_effect, from tools/post-effects.py):
+ * What the pale do to a player's sight, as screen effects (VersusPostEffects writes them, src/datagen):
  * the world greys as Blight takes their hearts (Blight#greyStrength), easing in and out over a few seconds
  * through twenty shades of grey, and breaks into big drab pixels under a watchling's stare (as thick as its static,
  * WatchlingStatic, through sixteen steps); the static is heard too (WatchlingStaticSound). Asked of the game renderer

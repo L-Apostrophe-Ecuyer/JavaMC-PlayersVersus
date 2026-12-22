@@ -9,7 +9,7 @@ public final class ModResources {
 
     /** What the build writes from src/datagen. */
     public static final Path GENERATED = Path.of("build/generated/datagen");
-    private static final List<Path> ROOTS = List.of(Path.of("src/main/resources"), GENERATED);
+    public static final List<Path> ROOTS = List.of(Path.of("src/main/resources"), GENERATED);
 
     private ModResources() {
     }
