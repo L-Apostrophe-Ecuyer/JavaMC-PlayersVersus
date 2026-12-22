@@ -14,14 +14,16 @@ The checks (docs/superpowers/plans/2026-12-21-a-smaller-project.md, "The certifi
   generated     a committed resource the data generator also writes, or a regional language file in the sources
   classes       a class nothing references, or a mixin left out of the configurations
   accessors     an accessor or invoker mixin (the access widener does it)
-  events        a mixin on a method a Fabric API event replaces (the table EVENT_HOOKS below)
+  events        a mixin hooking a method Fabric API's own mixins hook (read from the Fabric API jar the build uses):
+                Fabric may have an event for it
   overwrites    an @Overwrite without a line saying why an injection can't do it, or a mixin method that replaces its
                 target's method without @Overwrite (an implicit overwrite)
   clones        a clone of 70 tokens or more (jscpd), import lists left out
-  complexity    a function over cyclomatic complexity 25 (lizard), the worldgen benchmark's own code left out
+  complexity    a function over cyclomatic complexity 25 (lizard)
   pngs          a PNG that `oxipng -o max` makes smaller
 """
 import collections
+import csv
 import fnmatch
 import glob
 import gzip
@@ -45,34 +47,6 @@ BASE_LANGUAGES = {"en_us.json", "fr_fr.json"}  # the others are written at build
 COMPLEXITY = 25
 CLONE_TOKENS = 70
 
-# Fabric API events and the vanilla methods they hook: a mixin into one of these does by hand what the event does.
-# Updated with each Fabric API version.
-EVENT_HOOKS = {
-    "net/minecraft/client/MouseHandler.onScroll": "ClientHotbarScrollEvents.ALLOW",
-    "net/minecraft/world/item/Item.overrideStackedOnOther": "ItemClickBehaviorCallback",
-    "net/minecraft/world/item/Item.overrideOtherStackedOnMe": "ItemClickBehaviorCallback",
-    "net/minecraft/world/item/ItemStack.getTooltipLines": "ItemTooltipCallback",
-    "net/minecraft/client/gui/screens/Screen.init": "ScreenEvents.AFTER_INIT",
-    "net/minecraft/client/gui/screens/Screen.mouseClicked": "ScreenMouseEvents",
-    "net/minecraft/server/level/ServerPlayer.die": "ServerPlayerEvents.ALLOW_DEATH",
-    "net/minecraft/world/entity/LivingEntity.die": "ServerLivingEntityEvents.AFTER_DEATH",
-    "net/minecraft/world/entity/LivingEntity.actuallyHurt": "ServerLivingEntityEvents.AFTER_DAMAGE",
-    "net/minecraft/world/level/pathfinder/WalkNodeEvaluator.getPathTypeFromState": "LandPathTypeRegistry",
-    "net/minecraft/world/entity/ai/attributes/DefaultAttributes.getSupplier": "FabricDefaultAttributeRegistry",
-    "net/minecraft/server/MinecraftServer.tickServer": "ServerTickEvents",
-    "net/minecraft/client/Minecraft.tick": "ClientTickEvents",
-    "net/minecraft/server/players/PlayerList.placeNewPlayer": "ServerPlayConnectionEvents.JOIN",
-    "net/minecraft/world/level/block/state/BlockBehaviour.useWithoutItem": "UseBlockCallback",
-    "net/minecraft/server/level/ServerPlayerGameMode.useItemOn": "UseBlockCallback",
-    "net/minecraft/server/level/ServerPlayerGameMode.useItem": "UseItemCallback",
-    "net/minecraft/server/level/ServerPlayerGameMode.destroyBlock": "PlayerBlockBreakEvents",
-    "net/minecraft/world/entity/player/Player.attack": "AttackEntityCallback",
-    "net/minecraft/world/level/storage/loot/LootTable.getRandomItems": "LootTableEvents.MODIFY_DROPS",
-    "net/minecraft/world/level/biome/Biome.<init>": "BiomeModifications",
-    "net/minecraft/client/gui/Gui.extractRenderState": "HudElementRegistry",
-}
-
-
 def run(*command, **kwargs):
     return subprocess.run(command, capture_output=True, text=True, cwd=ROOT, **kwargs)
 
@@ -92,8 +66,7 @@ def resource_path(path):
 
 def parsed(path):
     """A resource's contents for comparing: parsed JSON (key order and formatting don't count), else the bytes."""
-    data = open(os.path.join(ROOT, path), "rb").read() if not isinstance(path, bytes) else path
-    return parse_bytes(data, path.endswith((".json", ".mcmeta")) if isinstance(path, str) else False)
+    return parse_bytes(open(os.path.join(ROOT, path), "rb").read(), path.endswith((".json", ".mcmeta")))
 
 
 def parse_bytes(data, is_json):
@@ -147,7 +120,7 @@ def check_complexity():
     out = run("lizard", "-l", "java", "--csv", *JAVA).stdout
     found = []
     for line in out.splitlines():
-        fields = next(__import__("csv").reader([line]))
+        fields = next(csv.reader([line]))
         if len(fields) < 7 or not fields[1].isdigit():
             continue
         ccn, path, name = int(fields[1]), os.path.relpath(fields[6], ROOT) if os.path.isabs(fields[6]) else fields[6], fields[7]
@@ -252,14 +225,14 @@ def check_classes():
     for name in sorted({top_level(n) for n in classes}):
         if name not in referenced and name not in roots and "/mixin/" not in name:
             found.append(f"{name} is referenced by no other class")
-    sources = {f[:-len(".java")].split("/java/", 1)[1] for f in tracked(*JAVA) if f.endswith(".java") and "/mixin/" in f}
+    sources = {f[:-len(".java")].split("/java/", 1)[1]: f for f in tracked(*JAVA) if f.endswith(".java") and "/mixin/" in f}
     listed = mixin_configs()
     for name in sorted(n for n in sources if n.split("/")[-1] != "package-info"):
         mixin = name in listed or any(n.startswith(name + "$") for n in listed)
-        is_mixin = "@Mixin" in open(os.path.join(ROOT, next(f for f in tracked(*JAVA) if f.endswith(name + ".java"))), encoding="utf-8").read()
+        is_mixin = "@Mixin" in open(os.path.join(ROOT, sources[name]), encoding="utf-8").read()
         if is_mixin and not mixin:
             found.append(f"{name} is a mixin no configuration lists")
-    for name in sorted(listed - sources):
+    for name in sorted(listed - set(sources)):
         found.append(f"{name} is listed in a mixin configuration but has no source")
     return found
 
@@ -525,6 +498,9 @@ def allowed():
 def main(names):
     allow = allowed()
     failed = False
+    unknown = [name for name in names if name not in CHECKS]
+    if unknown:
+        sys.exit(f"no check {', '.join(unknown)}; the checks: {', '.join(CHECKS)}")
     for name in names or CHECKS:
         found = CHECKS[name]()
         new = [f for f in found if not any(fnmatch.fnmatchcase(f, entry) for entry in allow[name])]
