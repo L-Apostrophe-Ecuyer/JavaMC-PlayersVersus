@@ -15,6 +15,7 @@ public class VersusDataGenerator implements DataGeneratorEntrypoint {
         pack.addProvider(VersusModels::new);
         pack.addProvider(VersusPlacedFeatures::new);
         pack.addProvider(VersusEnchantments::new);
+        VersusLoot.addTo(pack);
     }
 
     @Override
