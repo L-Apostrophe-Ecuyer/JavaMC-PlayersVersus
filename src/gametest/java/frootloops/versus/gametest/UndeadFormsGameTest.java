@@ -8,7 +8,6 @@ import frootloops.versus.mod.items_and_effects.blight.Blight;
 import frootloops.versus.mod.mobs.ModEntities;
 import frootloops.versus.mod.mobs.hostile.overworld.PaleVillagerEntity;
 import frootloops.versus.mod.mobs.hostile.overworld.PaleWanderingTraderEntity;
-import frootloops.versus.mixin.mobs.passive.WolfAccessor;
 import frootloops.versus.mod.mobs.hostile.overworld.PaleWolfEntity;
 import frootloops.versus.mod.mobs.passive.ZombieChickenEntity;
 import frootloops.versus.mod.mobs.passive.ZombieWolfEntity;
@@ -250,7 +249,7 @@ public class UndeadFormsGameTest {
         Wolf wolf = helper.spawnWithNoFreeWill(EntityTypes.WOLF, new Vec3(3.5, 1.0, 3.5));
         wolf.setTame(true, true);
         wolf.setOwner(owner);
-        ((WolfAccessor) wolf).playersVersus$setCollarColor(DyeColor.RED);
+        wolf.setCollarColor(DyeColor.RED);
         killFullyBlighted(helper, wolf);
         helper.assertTrue(wolf.isRemoved(), "the fully blighted wolf killed is still a wolf");
         List<ZombieWolfEntity> undead = found(helper, ZombieWolfEntity.class, ModEntities.ZOMBIE_WOLF);

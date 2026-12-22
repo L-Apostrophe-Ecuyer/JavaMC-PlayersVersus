@@ -1,7 +1,6 @@
 package frootloops.versus.mod.players.building;
 
 import frootloops.versus.VersusSettings;
-import frootloops.versus.mixin.client.players.BlockItemInvoker;
 import frootloops.versus.mod.environment.blocks.LadderBlockItem;
 import frootloops.versus.mod.players.HandSelection;
 import frootloops.versus.mod.players.RayTraceHandler;
@@ -159,7 +158,7 @@ public final class ClientPlacement {
         if (!(stack.getItem() instanceof BlockItem item)) return null;
         BlockPlaceContext context = item.updatePlacementContext(new BlockPlaceContext(player, hand, stack, hit));
         if (context == null || !context.canPlace()) return null;
-        BlockState vanilla = ((BlockItemInvoker) item).playersVersus$getPlacementState(context);
+        BlockState vanilla = item.getPlacementState(context);
         if (vanilla == null) return null;
         if (!VersusSettings.QOL.DO_SMARTER_BLOCK_PLACING || player.isShiftKeyDown()) return new Choice(hit, context, vanilla, vanilla);
         Level level = player.level();
@@ -242,14 +241,33 @@ public final class ClientPlacement {
         boolean facing = differs(vanilla, chosen, BlockStateProperties.HORIZONTAL_FACING) || differs(vanilla, chosen, BlockStateProperties.FACING);
         boolean rotation = differs(vanilla, chosen, BlockStateProperties.ROTATION_16);
 
-        // Where: the face clicked at another height, then any face of the spot itself
+        List<BlockHitResult> hits = hitsToTry(hit, pos, face && player.isWithinBlockInteractionRange(pos, REACH_MARGIN));
+        float yRot = player.getYRot(), xRot = player.getXRot();
+        List<float[]> looks = looksToTry(yRot, xRot, facing, rotation);
+
+        ItemStack stack = player.getItemInHand(hand);
+        BlockItem item = (BlockItem) stack.getItem();
+        int tries = 0;
+        for (BlockHitResult candidate : hits) {
+            for (float[] look : looks) {
+                if (candidate == hit && look[0] == yRot && look[1] == xRot) continue; // Vanilla's own
+                if (++tries > MOST_TRIES) return null;
+                BlockState placed = simulate(player, hand, stack, item, candidate, look[0], look[1], pos);
+                if (placed != null && PlacementRules.sameTurn(placed, chosen)) return new Click(candidate, look[0], look[1]);
+            }
+        }
+        return null;
+    }
+
+    /** Where to click: the face clicked at another height, then (if the face matters and it's in reach) any face of the spot itself. */
+    private static List<BlockHitResult> hitsToTry(BlockHitResult hit, BlockPos pos, boolean anyFace) {
         List<BlockHitResult> hits = new ArrayList<>();
         hits.add(hit);
         if (hit.getDirection().getAxis().isHorizontal()) {
             hits.add(atHeight(hit, pos, 0.25));
             hits.add(atHeight(hit, pos, 0.75));
         }
-        if (face && player.isWithinBlockInteractionRange(pos, REACH_MARGIN)) {
+        if (anyFace) {
             for (Direction side : Direction.values()) {
                 if (side.getAxis().isVertical()) hits.add(onFace(pos, side, 0.5));
                 else {
@@ -258,9 +276,11 @@ public final class ClientPlacement {
                 }
             }
         }
+        return hits;
+    }
 
-        // Which way the player looks: as they do, then the nearest ways that turn the block
-        float yRot = player.getYRot(), xRot = player.getXRot();
+    /** Which way to look: as the player does, then the nearest ways that turn the block. */
+    private static List<float[]> looksToTry(float yRot, float xRot, boolean facing, boolean rotation) {
         List<float[]> looks = new ArrayList<>();
         looks.add(new float[] {yRot, xRot});
         if (facing) {
@@ -278,19 +298,7 @@ public final class ClientPlacement {
             ways.sort(Comparator.comparingDouble(way -> Math.abs(Mth.wrapDegrees(way - yRot))));
             for (float way : ways) looks.add(new float[] {way, xRot});
         }
-
-        ItemStack stack = player.getItemInHand(hand);
-        BlockItem item = (BlockItem) stack.getItem();
-        int tries = 0;
-        for (BlockHitResult candidate : hits) {
-            for (float[] look : looks) {
-                if (candidate == hit && look[0] == yRot && look[1] == xRot) continue; // Vanilla's own
-                if (++tries > MOST_TRIES) return null;
-                BlockState placed = simulate(player, hand, stack, item, candidate, look[0], look[1], pos);
-                if (placed != null && PlacementRules.sameTurn(placed, chosen)) return new Click(candidate, look[0], look[1]);
-            }
-        }
-        return null;
+        return looks;
     }
 
     /** What vanilla would place for a click, the player looking that way; null if not at pos. */
@@ -303,7 +311,7 @@ public final class ClientPlacement {
         try {
             BlockPlaceContext context = item.updatePlacementContext(new BlockPlaceContext(player, hand, stack, hit));
             if (context == null || !context.canPlace() || !context.getClickedPos().equals(pos)) return null;
-            return ((BlockItemInvoker) item).playersVersus$getPlacementState(context);
+            return item.getPlacementState(context);
         } finally {
             player.setYRot(y);
             player.setXRot(x);

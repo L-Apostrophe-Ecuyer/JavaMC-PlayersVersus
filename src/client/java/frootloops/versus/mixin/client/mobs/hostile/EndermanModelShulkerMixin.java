@@ -1,6 +1,6 @@
 package frootloops.versus.mixin.client.mobs.hostile;
 
-import frootloops.versus.mod.mobs.hostile.end.ShulkerCarrierRenderState;
+import frootloops.versus.mod.mobs.MobRenderData;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.model.HumanoidModel;
@@ -25,7 +25,7 @@ public abstract class EndermanModelShulkerMixin {
 
     @Inject(method = "setupAnim(Lnet/minecraft/client/renderer/entity/state/EndermanRenderState;)V", at = @At("TAIL"))
     private void playersVersus$holdShulker(EndermanRenderState state, CallbackInfo info) {
-        if (!((ShulkerCarrierRenderState) state).playersVersus$carriesShulker()) return;
+        if (!state.getDataOrDefault(MobRenderData.CARRIES_SHULKER, false)) return;
         HumanoidModel<?> model = (HumanoidModel<?>) (Object) this;
         model.rightArm.xRot = FORWARD;
         model.leftArm.xRot = FORWARD;

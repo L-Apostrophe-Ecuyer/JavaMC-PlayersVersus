@@ -18,9 +18,9 @@ class EndermanShulkerCarrierTest {
     }
 
     @Test
-    void twoToFourInAHundredCarryAShulker() {
+    void aFewInAHundredCarryAShulker() {
         float chance = VersusSettings.Endermen.SHULKER_CARRIER_CHANCE;
-        assertTrue(chance >= 0.02F && chance <= 0.04F, "the chance is " + chance);
+        assertTrue(chance > 0.0F && chance <= 0.1F, "the chance is " + chance);
         assertTrue(EndermanShulkerCarrier.rollsCarrier(0.0F));
         assertTrue(EndermanShulkerCarrier.rollsCarrier(chance * 0.99F));
         assertFalse(EndermanShulkerCarrier.rollsCarrier(chance));

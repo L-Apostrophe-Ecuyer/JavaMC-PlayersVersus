@@ -1,0 +1,112 @@
+# What tools/certificate.py finds that stays, each under why. An entry is `check: finding`; * and ? match any text.
+# The list only shrinks: an entry that no longer matches anything fails the check until it is removed.
+
+# --- unreferenced ---
+
+# Ids the Java builds at run time: the angry brows per model (AngryBrowsLayer), and the wolves' looks (texture(name) in
+# PaleWolfEntity and ZombieWolfEntity)
+unreferenced: src/main/resources/assets/players-versus/textures/entity/angry_brows/*.png is named nowhere
+unreferenced: src/main/resources/assets/players-versus/textures/entity/pale_wolf*.png is named nowhere
+unreferenced: src/main/resources/assets/players-versus/textures/entity/zombie_wolf*.png is named nowhere
+
+# Overrides vanilla's renames left behind (it moved the files; the mod's copies apply to nothing): kept for the owner
+# to move to vanilla's new paths, which would change how the game looks. Working in 1.21.9: the entity textures moved
+# to entity/<mob>/..., trims to the items atlas and palettes/trim/.
+unreferenced: src/main/resources/assets/minecraft/atlases/armor_trims.json is named nowhere
+unreferenced: src/main/resources/assets/minecraft/textures/entity/phantom.png is named nowhere
+unreferenced: src/main/resources/assets/minecraft/textures/entity/phantom_eyes.png is named nowhere
+unreferenced: src/main/resources/assets/minecraft/textures/entity/silverfish.png is named nowhere
+unreferenced: src/main/resources/assets/minecraft/textures/entity/spider_eyes.png is named nowhere
+unreferenced: src/main/resources/assets/minecraft/textures/entity/witch.png is named nowhere
+unreferenced: src/main/resources/assets/minecraft/textures/trims/color_palettes/copper_darker.png is named nowhere
+unreferenced: src/main/resources/assets/minecraft/textures/trims/color_palettes/copper_darker_exposed.png is named nowhere
+
+# Structures built by hand in the game and not yet in a pool: the owner's, and not rebuildable from the repository.
+# chamber_cold.json names chamber_icicles_1 twice, where the second was probably meant to be chamber_icicles_2.
+unreferenced: src/main/resources/data/players-versus/structure/trial_tower/chamber_icicles_2.nbt is named nowhere
+unreferenced: src/main/resources/data/players-versus/structure/trial_tower/chamber_template.nbt is named nowhere
+unreferenced: src/main/resources/data/players-versus/structure/trial_tower/tower_illager_1.nbt is named nowhere
+
+# --- duplicates ---
+
+# Structure pieces saved in a world name their template: a structure half generated in an existing world would lose
+# the piece if one twin went
+duplicates: src/main/resources/data/players-versus/structure/trail_ruins_cold/buildings/group_room_4.nbt = src/main/resources/data/players-versus/structure/trail_ruins_cold/buildings/group_room_5.nbt
+duplicates: src/main/resources/data/players-versus/structure/trail_ruins_cold/tower/tower_1.nbt = src/main/resources/data/players-versus/structure/trail_ruins_cold/tower/tower_2.nbt
+
+# --- events ---
+
+# Stay mixins: no Fabric event does it at that point. Damage events allow, cancel or watch a hit but don't change its
+# amount; the attack overhaul replaces vanilla's whole attack, which the attack callbacks can only allow or cancel;
+# the anvil's costs, the debug search, the dedicated server's default world type and fall cushioning in leaves have
+# no event; the item clicks and the blight's death and felled-tree damage were ruled in Q1 (the event fires at a
+# different point); the recipe rules apply to every recipe file, where resource conditions need one in each file.
+events: frootloops/versus/mixin/LivingEntityMixin hooks LivingEntity.hurtServer, as Fabric API's * does
+events: frootloops/versus/mixin/client/items_and_effects/inventory/ItemMergingMixin hooks AbstractContainerMenu.tryItemClickBehaviourOverride, as Fabric API's * does
+events: frootloops/versus/mixin/client/players/DebugOptionsScreenMixin hooks DebugOptionsScreen$OptionList.updateSearch, as Fabric API's * does
+events: frootloops/versus/mixin/client/players/attacking/MinecraftClientMixin hooks Minecraft.continueAttack, as Fabric API's * does
+events: frootloops/versus/mixin/client/players/attacking/MinecraftClientMixin hooks Minecraft.startAttack, as Fabric API's * does
+events: frootloops/versus/mixin/enchantments/AnvilCostMixin hooks AnvilMenu.createResult, as Fabric API's * does
+events: frootloops/versus/mixin/environment/blocks/FelledTreeDamageMixin hooks LivingEntity.hurtServer, as Fabric API's * does
+events: frootloops/versus/mixin/environment/blocks/LeafMovementMixin hooks LivingEntity.checkFallDamage, as Fabric API's * does
+events: frootloops/versus/mixin/environment/worldgen/WorldPresetServerDefaultMixin hooks DedicatedServerProperties.<init>, as Fabric API's * does
+events: frootloops/versus/mixin/items_and_effects/blight/ServerPlayerBlightedDeathMixin hooks ServerPlayer.die, as Fabric API's * does
+events: frootloops/versus/mixin/items_and_effects/recipes/RecipeFileMixin hooks RegistryLoadTask$PendingRegistration.loadFromResource, as Fabric API's * does
+events: frootloops/versus/mixin/players/PlayerEntityMixin hooks Player.attack, as Fabric API's * does
+
+# Stay mixins, each checked against its event's exact point in vanilla's code. The blight: ALLOW_ADD asks only the
+# server, where the client also asks what a concentrate can do to a mob; BEFORE_ADD can't change the effect (a Wither to
+# Blight, a dose stacked); ALLOW_DEATH comes before the totem and the death's sound; ticks and absorption have no event.
+events: frootloops/versus/mixin/items_and_effects/blight/LivingEntityBlightMixin hooks LivingEntity.*, as Fabric API's * does
+# The sleep events are each player's; none is about the night as a whole
+events: frootloops/versus/mixin/environment/sleeping/ServerSleepingMixin hooks ServerLevel.tick, as Fabric API's * does
+# No event as a mob's render state is filled; what is noted on it goes by Fabric's RenderStateDataKey (MobRenderData)
+events: frootloops/versus/mixin/client/mobs/LivingEntityRendererMixin hooks LivingEntityRenderer.extractRenderState, as Fabric API's * does
+# The client tick's start comes before vanilla works out what the crosshair is on, which the placement needs
+events: frootloops/versus/mixin/client/players/MinecraftClientMixin hooks Minecraft.handleKeybinds, as Fabric API's * does
+# On a use taken from the peek, the use event would still send the use to the server, which would open the box
+events: frootloops/versus/mixin/client/items_and_effects/containers/MultiPlayerGameModePeekMixin hooks MultiPlayerGameMode.useItemOn, as Fabric API's * does
+# The mod's own order of hands and targets, in place of vanilla's whole right-click; the events only watch vanilla's
+events: frootloops/versus/mixin/client/players/MinecraftClientMixin hooks Minecraft.startUseItem, as Fabric API's * does
+# HUD elements are replaced whole, and told neither the player nor their place: the blight recolours single hearts, and
+# the food bar goes where vanilla has worked out that it goes
+events: frootloops/versus/mixin/client/items_and_effects/blight/BlightHeartsMixin hooks Hud.extractHearts, as Fabric API's * does
+events: frootloops/versus/mixin/client/players/HungerBarRendererMixin hooks Hud.extractFood, as Fabric API's * does
+# The screen event comes once vanilla's buttons are made; their places and names change as they're made
+events: frootloops/versus/mixin/client/players/death/DeathScreenMixin hooks DeathScreen.init, as Fabric API's * does
+# As for LivingEntityRendererMixin: no event as a render state is filled
+events: frootloops/versus/mixin/client/mobs/hostile/ShulkerRendererCarriedMixin hooks ShulkerRenderer.extractRenderState, as Fabric API's * does
+# Numbers inside vanilla's methods: how fast gliding wears an elytra, how fast one swims in lava
+events: frootloops/versus/mixin/items_and_effects/equipment/ElytraGlidingMixin hooks LivingEntity.updateFallFlying, as Fabric API's * does
+events: frootloops/versus/mixin/LivingEntityMixin hooks LivingEntity.travelInLava, as Fabric API's * does
+# A creaking bound to its heart takes no damage, so no damage event tells of the hit; the warden's and the player's are
+# the mod's own rules (each says why at its @Overwrite)
+events: frootloops/versus/mixin/mobs/hostile/overworld/CreakingMixin hooks Creaking.hurtServer, as Fabric API's * does
+events: frootloops/versus/mixin/mobs/hostile/overworld/WardenMixin hooks Warden.hurtServer, as Fabric API's * does
+events: frootloops/versus/mixin/players/PlayerEntityMixin hooks Player.hurtServer, as Fabric API's * does
+# Every kind of zombie starts from Zombie's attributes, and changes some: the event would need each kind, and its changes
+events: frootloops/versus/mixin/mobs/hostile/overworld/ZombieMixin hooks Zombie.createAttributes, as Fabric API's * does
+# No event to swap recipes as the recipe manager indexes them
+events: frootloops/versus/mixin/items_and_effects/brewing/RecipeManagerMixin hooks RecipeManager.<init>, as Fabric API's * does
+# Only how the game looks through the path types, not which one a block has, which Fabric's registry is for
+events: frootloops/versus/mixin/mobs/pathfinding/WalkNodeEvaluatorMixin hooks WalkNodeEvaluator.getPathTypeFromState, as Fabric API's * does
+
+# --- clones ---
+
+# Java's single inheritance: the moist blocks extend Block, SlabBlock, StairBlock and WallBlock, so the three
+# overrides each needs can't live in one class (what they share is in MoistBlock's Versions)
+clones: src/main/java/frootloops/versus/mod/environment/blocks/clays/Moist*Block.java = src/main/java/frootloops/versus/mod/environment/blocks/clays/MoistWallBlock.java (* lines)
+# Each owns its own box: a shared base for the 6-line grid index would cost more lines than it saves
+clones: src/main/java/frootloops/versus/mod/environment/worldgen/rocks/RockModel.java = src/main/java/frootloops/versus/mod/environment/worldgen/rocks/RockVoxels.java (* lines)
+
+# --- complexity ---
+
+# The worldgen benchmark's own code (debug tooling, not the game's)
+complexity: src/main/java/frootloops/versus/mod/environment/worldgen/debug/WorldgenBench.java * has complexity *
+
+# --- pngs ---
+
+# Written by tools/cypress.py and tools/lemons.py (the lemon and the sour effect), which reproduce them byte for byte
+pngs: src/main/resources/assets/players-versus/textures/block/cypress_leaves.png is * bytes smaller after oxipng -o max
+pngs: src/main/resources/assets/players-versus/textures/item/lemon.png is * bytes smaller after oxipng -o max
+pngs: src/main/resources/assets/players-versus/textures/mob_effect/sour.png is * bytes smaller after oxipng -o max

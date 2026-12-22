@@ -6,7 +6,6 @@
   "mixins": [
 
     "LivingEntityMixin",
-    "LivingEntityAccessor",
     "players.HungerManagerMixin",
     "players.PlayerEntityMixin",
     "players.SpecialMovementMixin",
@@ -14,18 +13,29 @@
     "players.building.BlockItemMixin",
 
     "items_and_effects.recipes.RecipeFileMixin",
+    "items_and_effects.containers.AbstractContainerMenuShulkerMixin",
+    "items_and_effects.containers.BundleContentsMixin",
+    "items_and_effects.containers.ItemContainerContentsMixin",
+    "items_and_effects.containers.ItemShulkerClicksMixin",
+    "items_and_effects.containers.ItemShulkerTooltipMixin",
+    "items_and_effects.containers.ItemStackShulkerTooltipMixin",
     "items_and_effects.blight.LivingEntityBlightMixin",
     "items_and_effects.blight.MobBlightAttackMixin",
     "items_and_effects.blight.ServerPlayerBlightedDeathMixin",
     "items_and_effects.blight.HealOrHarmMobEffectMixin",
     "mobs.MobSunArmourMixin",
+    "mobs.pathfinding.PathfindingContextMixin",
+    "mobs.pathfinding.WalkNodeEvaluatorMixin",
 
     "enchantments.AnvilCostMixin",
     "enchantments.EnchantingTableMixin",
     "enchantments.EnchantmentHelperMixin",
     "enchantments.EnchantmentBottleMixin",
 
+    "environment.chunks.PalettedContainerMixin",
     "environment.worldgen.ChunkNoiseSamplerMixin",
+    "environment.worldgen.RangeChoiceFunctionMixin",
+    "environment.worldgen.MultiNoiseBiomeSourceMixin",
     "environment.worldgen.WorldPresetsMixin",
     "environment.worldgen.WorldPresetServerDefaultMixin",
     "environment.worldgen.TreeFeatureMixin",
@@ -45,6 +55,7 @@
     "environment.blocks.LadderMixin",
     "environment.blocks.LeafMovementMixin",
     "environment.blocks.LeavesMixin",
+    "environment.blocks.SulfurSpikeBlockMixin",
     "environment.blocks.FelledTreeDamageMixin",
     "environment.blocks.FelledTreeLandingMixin",
     "environment.blocks.TreeDigMixin",
@@ -68,7 +79,6 @@
 
     "items_and_effects.equipment.ArmorProtectionMixin",
     "items_and_effects.equipment.BrushItemMixin",
-    "items_and_effects.equipment.ElytraFireworksMixin",
     "items_and_effects.equipment.ElytraGlidingMixin",
     "items_and_effects.equipment.ElytraFireworksSpeedMixin",
     "items_and_effects.equipment.FlintAndSteelItemMixin",
@@ -77,21 +87,16 @@
 
     "items_and_effects.throwing.FireballEntityMixin",
     "items_and_effects.throwing.SnowballEntityMixin",
-    "items_and_effects.throwing.SnowballMixin",
-    "items_and_effects.throwing.SplashPotionMixin",
-    "items_and_effects.throwing.LingeringPotionMixin",
     "items_and_effects.throwing.ThrowablePotionItemMixin",
-    "items_and_effects.throwing.SlimeballsAndFireChargesMixin",
 
     "items_and_effects.ItemEntityMixin",
     "items_and_effects.ItemStackMixin",
     "items_and_effects.ItemUsageMixin",
     "items_and_effects.VanillaItemsMixin",
-    "items_and_effects.PotionBottleUsageMixin",
 
     "mobs.MobSpawnGroupsMixin",
+    "mobs.NaturalSpawnerPaleKinMixin",
     "mobs.hostile.HostileEntityMixin",
-    "mobs.LandPathfindingMixin",
 
     "mobs.hostile.end.dragon.ChargingPlayerPhaseMixin",
     "mobs.hostile.end.dragon.HoldingPatternPhaseMixin",
@@ -112,7 +117,6 @@
     "mobs.hostile.overworld.CreakingMixin",
     "mobs.hostile.overworld.CreeperMixin",
     "mobs.hostile.overworld.DrownedMixin",
-    "mobs.hostile.overworld.PhantomAccessor",
     "mobs.hostile.overworld.PhantomMixin",
     "mobs.hostile.overworld.PhantomSpawnerMixin",
     "mobs.hostile.overworld.SkeletonMixin",
@@ -135,12 +139,8 @@
     "mobs.passive.WanderingTraderEntityMixin",
     "mobs.passive.SheepMixin",
     "mobs.passive.PigMixin",
-    "mobs.passive.PolarBearMixin",
     "mobs.passive.TransportItemsBetweenContainersMixin",
-    "mobs.passive.AbstractHorseAccessor",
-    "mobs.passive.WolfAccessor",
     "mobs.passive.WolfHuntsPaleWolvesMixin",
-    "mobs.passive.AbstractVillagerAccessor",
     "mobs.passive.VillagerHostilesSensorMixin"
   ],
   "injectors": {

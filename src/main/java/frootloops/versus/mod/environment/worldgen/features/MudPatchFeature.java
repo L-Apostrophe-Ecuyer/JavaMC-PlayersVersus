@@ -55,10 +55,6 @@ public record MudPatchFeature(boolean isBrownMud, IntProvider size) implements F
     public boolean place(WorldGenLevel world, ChunkGenerator generator, RandomSource random, BlockPos centerPos) {
         boolean wasAbleToGenerate = false;
 
-        BlockState wetBlock = this.isBrownMud ? BROWN_MUD : GRAY_MUD;
-        BlockState dryBlock = this.isBrownMud ? BROWN_MUD_DRY : GRAY_MUD_DRY;
-        BlockState cookedBlock = this.isBrownMud ? BROWN_MUD_COOKED : GRAY_MUD_COOKED;
-
         int size = this.size.sample(random);
         double sizeSquared = (double) (size * size);
         double centerX = centerPos.getX() + 0.5;
@@ -71,49 +67,59 @@ public record MudPatchFeature(boolean isBrownMud, IntProvider size) implements F
             double distZ = blockPos.getZ() - centerZ;
             double squaredDist = distX * distX + distZ * distZ;
             if(squaredDist > sizeSquared) continue;
-
-            // Get the correct Y level to place at. If not valid, skip it;
-            BlockState blockState = world.getBlockState(blockPos);
-            if(blockState.canBeReplaced()) blockPos = blockPos.below();
-            else if(!world.getBlockState(blockPos.above()).canBeReplaced()) blockPos = blockPos.above();
-            if(!world.getBlockState(blockPos.above()).canBeReplaced() || !CAN_REPLACE_BLOCKS.contains(blockState.getBlock())) continue;
-
-            // Random chance to stop if near edge:
-            boolean isNearCenter = squaredDist/sizeSquared < 0.5;
-            if(!isNearCenter && random.nextDouble() > squaredDist/sizeSquared) continue;
-
-            // Get the correct block type for position:
-            BlockState toPlace;
-            if(this.isBrownMud && BLOCKS_ALWAYS_GRAY.contains(blockState.getBlock())) toPlace = getBlockToPlace(world, blockPos, random, isNearCenter, GRAY_MUD, GRAY_MUD_DRY, GRAY_MUD_COOKED);
-            else toPlace = getBlockToPlace(world, blockPos, random, isNearCenter, wetBlock, dryBlock, cookedBlock);
-            if(toPlace == wetBlock && !isNearCenter && random.nextDouble() > squaredDist/sizeSquared) toPlace = dryBlock;
-            if(toPlace == null || blockState.is(toPlace.getBlock())) continue;
-
-            // Place block:
-            world.setBlock(blockPos, toPlace, Block.UPDATE_CLIENTS);
-            if(toPlace.is(Blocks.WATER)) world.scheduleTick(blockPos, toPlace.getFluidState().getType(), 0);
-            wasAbleToGenerate = true;
-
-            // Next, if were in the middle of the pool:
-            if(isNearCenter && (toPlace == wetBlock || toPlace.is(Blocks.WATER))) {
-
-                // Random chance of placing sugar cane, if sunlit, at any of its growth stages short of mature:
-                if(toPlace == BROWN_MUD && world.getBlockState(blockPos.above()).isAir() && world.getBrightness(LightLayer.SKY, blockPos.above()) > 14 && random.nextInt(4) == 0) {
-                    world.setBlock(blockPos.above(), Blocks.SUGAR_CANE.defaultBlockState().setValue(BlockStateProperties.AGE_15, random.nextInt(15)), Block.UPDATE_CLIENTS);
-                }
-
-                // Try placing a block below as well:
-                blockPos = blockPos.below();
-                blockState = world.getBlockState(blockPos);
-                if(!world.getBlockState(blockPos.above()).canBeReplaced() || !CAN_REPLACE_BLOCKS.contains(blockState.getBlock())) continue;
-                toPlace = this.isBrownMud && BLOCKS_ALWAYS_GRAY.contains(blockState.getBlock()) ? GRAY_MUD : wetBlock;
-
-                // Place block below:
-                world.setBlock(blockPos, toPlace, Block.UPDATE_CLIENTS);
-                if(toPlace.is(Blocks.WATER)) world.scheduleTick(blockPos, toPlace.getFluidState().getType(), 0);
-            }
+            if(this.placeAt(world, random, blockPos, squaredDist, sizeSquared)) wasAbleToGenerate = true;
         }
         return wasAbleToGenerate;
+    }
+
+    /** Mud, or water, in the ground at this column, wetter toward the middle; whether any was placed. */
+    private boolean placeAt(WorldGenLevel world, RandomSource random, BlockPos blockPos, double squaredDist, double sizeSquared) {
+        BlockState wetBlock = this.isBrownMud ? BROWN_MUD : GRAY_MUD;
+        BlockState dryBlock = this.isBrownMud ? BROWN_MUD_DRY : GRAY_MUD_DRY;
+        BlockState cookedBlock = this.isBrownMud ? BROWN_MUD_COOKED : GRAY_MUD_COOKED;
+
+        // Get the correct Y level to place at. If not valid, skip it;
+        BlockState blockState = world.getBlockState(blockPos);
+        if(blockState.canBeReplaced()) blockPos = blockPos.below();
+        else if(!world.getBlockState(blockPos.above()).canBeReplaced()) blockPos = blockPos.above();
+        if(!world.getBlockState(blockPos.above()).canBeReplaced() || !CAN_REPLACE_BLOCKS.contains(blockState.getBlock())) return false;
+
+        // Random chance to stop if near edge:
+        boolean isNearCenter = squaredDist/sizeSquared < 0.5;
+        if(!isNearCenter && random.nextDouble() > squaredDist/sizeSquared) return false;
+
+        // Get the correct block type for position:
+        BlockState toPlace;
+        if(this.isBrownMud && BLOCKS_ALWAYS_GRAY.contains(blockState.getBlock())) toPlace = getBlockToPlace(world, blockPos, random, isNearCenter, GRAY_MUD, GRAY_MUD_DRY, GRAY_MUD_COOKED);
+        else toPlace = getBlockToPlace(world, blockPos, random, isNearCenter, wetBlock, dryBlock, cookedBlock);
+        if(toPlace == wetBlock && !isNearCenter && random.nextDouble() > squaredDist/sizeSquared) toPlace = dryBlock;
+        if(toPlace == null || blockState.is(toPlace.getBlock())) return false;
+
+        // Place block:
+        world.setBlock(blockPos, toPlace, Block.UPDATE_CLIENTS);
+        if(toPlace.is(Blocks.WATER)) world.scheduleTick(blockPos, toPlace.getFluidState().getType(), 0);
+
+        // Next, if were in the middle of the pool:
+        if(isNearCenter && (toPlace == wetBlock || toPlace.is(Blocks.WATER))) this.fillMiddle(world, random, blockPos, toPlace, wetBlock);
+        return true;
+    }
+
+    /** In the middle of the pool: sugar cane on brown mud in full sun, and wet mud under it. */
+    private void fillMiddle(WorldGenLevel world, RandomSource random, BlockPos blockPos, BlockState toPlace, BlockState wetBlock) {
+        // Random chance of placing sugar cane, if sunlit, at any of its growth stages short of mature:
+        if(toPlace == BROWN_MUD && world.getBlockState(blockPos.above()).isAir() && world.getBrightness(LightLayer.SKY, blockPos.above()) > 14 && random.nextInt(4) == 0) {
+            world.setBlock(blockPos.above(), Blocks.SUGAR_CANE.defaultBlockState().setValue(BlockStateProperties.AGE_15, random.nextInt(15)), Block.UPDATE_CLIENTS);
+        }
+
+        // Try placing a block below as well:
+        blockPos = blockPos.below();
+        BlockState blockState = world.getBlockState(blockPos);
+        if(!world.getBlockState(blockPos.above()).canBeReplaced() || !CAN_REPLACE_BLOCKS.contains(blockState.getBlock())) return;
+        toPlace = this.isBrownMud && BLOCKS_ALWAYS_GRAY.contains(blockState.getBlock()) ? GRAY_MUD : wetBlock;
+
+        // Place block below:
+        world.setBlock(blockPos, toPlace, Block.UPDATE_CLIENTS);
+        if(toPlace.is(Blocks.WATER)) world.scheduleTick(blockPos, toPlace.getFluidState().getType(), 0);
     }
 
     private static BlockState getBlockToPlace(LevelAccessor world, BlockPos pos, RandomSource random, boolean isNearCenter, BlockState wetBlock, BlockState dryBlock, BlockState cookedBlock) {

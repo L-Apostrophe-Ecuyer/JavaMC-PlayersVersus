@@ -1,9 +1,0 @@
-{
-  "type": "minecraft:smelting",
-  "ingredient": "minecraft:slime_ball",
-  "result": {
-    "id": "players-versus:concentrate_of_ooze"
-  },
-  "experience": 5,
-  "cookingtime": 200
-}

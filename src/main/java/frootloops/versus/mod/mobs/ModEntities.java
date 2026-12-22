@@ -1,8 +1,10 @@
 package frootloops.versus.mod.mobs;
 
+import frootloops.versus.mod.Combat;
 import frootloops.versus.mod.mobs.hostile.end.WatchlingEntity;
 import frootloops.versus.VersusMod;
 import frootloops.versus.mod.mobs.hostile.nether.WildfireEntity;
+import frootloops.versus.mod.mobs.hostile.overworld.CreakingScares;
 import frootloops.versus.mod.mobs.hostile.overworld.PaleCreeperEntity;
 import frootloops.versus.mod.mobs.hostile.overworld.IceCubeEntity;
 import frootloops.versus.mod.mobs.hostile.overworld.MushroomCreeperEntity;
@@ -26,7 +28,9 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.chicken.Chicken;
 import net.minecraft.world.entity.animal.wolf.Wolf;
 import net.minecraft.world.entity.monster.Creeper;
@@ -140,7 +144,24 @@ public class ModEntities {
     public static final Item WILDFIRE_SPAWN_EGG =  new SpawnEggItem(getItemSettings("wildfire_spawn_egg").spawnEgg(WILDFIRE));
 
 
+    /** Vanilla's mobs and the player; zombies' are in ZombieMixin, as every kind of zombie starts from them. */
+    private static void changeVanillaAttributes(FabricDefaultAttributeRegistry.ModifyContext context) {
+        context.modify(EntityTypes.PIG, (type, pig) -> pig.add(Attributes.MAX_HEALTH, 16.0).add(Attributes.MOVEMENT_SPEED, 0.28)
+                .add(Attributes.ATTACK_DAMAGE, 1.0).add(Attributes.FOLLOW_RANGE, 9.0));
+        context.modify(EntityTypes.POLAR_BEAR, (type, bear) -> bear.add(Attributes.MAX_HEALTH, 60.0).add(Attributes.MOVEMENT_SPEED, 0.36F)
+                .add(Attributes.ATTACK_DAMAGE, 12.0).add(Attributes.FOLLOW_RANGE, 30.0));
+        context.modify(EntityTypes.SILVERFISH, (type, silverfish) -> silverfish.add(Attributes.MAX_HEALTH, 3.0));
+        context.modify(EntityTypes.CREAKING, (type, creaking) -> creaking.add(Attributes.ATTACK_DAMAGE, CreakingScares.ATTACK_DAMAGE));
+        context.modify(EntityTypes.PLAYER, (type, player) -> player.add(BuiltInRegistries.ATTRIBUTE.wrapAsHolder(Combat.CRITICAL_ATTACK_DAMAGE_ATTRIBUTE))
+                .add(BuiltInRegistries.ATTRIBUTE.wrapAsHolder(Combat.SPRINT_ATTACK_DAMAGE_ATTRIBUTE))
+                .add(Attributes.ATTACK_DAMAGE, Combat.PLAYER_BASE_ATTACK_DAMAGE)
+                .add(Attributes.ATTACK_SPEED, Combat.PLAYER_BASE_ATTACK_SPEED)
+                .add(Attributes.BLOCK_INTERACTION_RANGE, 5.0)
+                .add(Attributes.ENTITY_INTERACTION_RANGE, Combat.PLAYER_BASE_ATTACK_REACH));
+    }
+
     public static void onInitialize() {
+        FabricDefaultAttributeRegistry.MODIFY.register(ModEntities::changeVanillaAttributes);
 
         // Register custom entities:
         FabricDefaultAttributeRegistry.register(ICE_CUBE, IceCubeEntity.createIceCubeAttributes());

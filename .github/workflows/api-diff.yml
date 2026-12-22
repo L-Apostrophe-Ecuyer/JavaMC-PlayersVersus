@@ -2,10 +2,10 @@
 # so these are Mojang's names) and prints into each job's log what changed for this mod. No code is printed: member
 # signatures, call summaries (api-calls.py) and the game's own data and asset files.
 # - classes: the classes, data files and asset files added and removed, and the data and asset files changed.
-# - mixins: what each method of the mixin targets (.github/api-calls.txt) calls, reads, writes and loads, OLD against NEW.
+# - mixins: what each method of the mixin targets (mixin-check.py targets) calls, reads, writes and loads, OLD against NEW.
 #   An @Overwrite whose target's summary changed drops new vanilla behaviour without any error.
-# - signatures: the members (javap -p) of the classes the mod imports (.github/api-probe.txt), OLD against NEW.
-# - overrides: every vanilla file the mod replaces (src/main/resources/{data,assets}/minecraft), OLD against NEW: a
+# - signatures: the members (javap -p) of the classes the mod imports (mixin-check.py imports), OLD against NEW.
+# - overrides: every vanilla file the mod replaces (src/main/resources, and what src/datagen writes), OLD against NEW: a
 #   changed one hides NEW's changes until it is merged.
 # - focus: what .github/api-focus.txt asks for, from NEW (see api-probe.yml for the kinds of line; here also
 #   "findsig <text>" and "findcalls <text>": the signatures or call summaries of the classes whose names contain the
@@ -96,7 +96,7 @@ jobs:
       - name: members of the classes the mod imports, OLD against NEW
         run: |
           for v in old new; do
-            grep -v '^\s*#' .github/api-probe.txt | grep -v '^\s*$' | grep '^net\.minecraft\.' | xargs -n 200 javap -p -cp $v/client.jar 2>&1 \
+            python3 .github/mixin-check.py imports src/main/java src/client/java | xargs -n 200 javap -p -cp $v/client.jar 2>&1 \
               | grep -v '^Compiled from' > $v/members.txt || true
           done
           wc -l old/members.txt new/members.txt
@@ -111,13 +111,20 @@ jobs:
     steps:
       - name: checkout repository
         uses: actions/checkout@v4
+      - name: set up JDK 25
+        uses: actions/setup-java@v4
+        with:
+          java-version: 25
+          distribution: 'microsoft'
+      - name: write the generated data (src/datagen)
+        run: ./gradlew runDatagen
       - name: download both client jars
         run: bash .github/fetch-client.sh "$OLD" old && bash .github/fetch-client.sh "$NEW" new
       - name: the vanilla files the mod replaces, OLD against NEW
         run: |
           for v in old new; do mkdir -p $v/jar && unzip -q -o $v/client.jar 'data/*' 'assets/*' -d $v/jar; done
           echo "-----BEGIN OVERRIDES-----"
-          git ls-files 'src/main/resources/data/minecraft/*' 'src/main/resources/assets/minecraft/*' | sed 's|^src/main/resources/||' | sort | while read -r f; do
+          (cd src/main/resources && git ls-files data/minecraft assets/minecraft; cd ../../../build/generated/datagen && find data/minecraft assets/minecraft -type f) | sort | while read -r f; do
             if [ ! -f "old/jar/$f" ] && [ ! -f "new/jar/$f" ]; then continue; fi
             if [ ! -f "new/jar/$f" ]; then echo "== $f: gone in $NEW"; continue; fi
             if [ ! -f "old/jar/$f" ]; then echo "== $f: new in $NEW"; continue; fi

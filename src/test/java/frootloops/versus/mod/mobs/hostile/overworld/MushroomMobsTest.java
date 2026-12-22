@@ -3,12 +3,12 @@ package frootloops.versus.mod.mobs.hostile.overworld;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import frootloops.versus.ModResources;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.io.Reader;
 import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -21,7 +21,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * caves, each costing much of an area's spawn budget so they come rarely.
  */
 class MushroomMobsTest {
-    private static final Path RESOURCES = Path.of("src/main/resources");
     private static final List<String> MUSHROOM_MOBS = List.of("mushroom_creeper", "mushroom_spider");
 
     @Test
@@ -61,11 +60,11 @@ class MushroomMobsTest {
     }
 
     private static void assertExists(String path) {
-        assertTrue(Files.isRegularFile(RESOURCES.resolve(path)), path + " is missing");
+        assertTrue(Files.isRegularFile(ModResources.find(path)), path + " is missing");
     }
 
     private static JsonObject read(String path) throws IOException {
-        try (Reader reader = Files.newBufferedReader(RESOURCES.resolve(path))) {
+        try (Reader reader = Files.newBufferedReader(ModResources.find(path))) {
             return JsonParser.parseReader(reader).getAsJsonObject();
         }
     }

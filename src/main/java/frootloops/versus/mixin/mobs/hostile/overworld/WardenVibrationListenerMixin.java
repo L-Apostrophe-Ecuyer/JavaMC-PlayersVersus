@@ -1,8 +1,8 @@
 package frootloops.versus.mixin.mobs.hostile.overworld;
 
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Overwrite;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -26,8 +26,9 @@ public abstract class WardenVibrationListenerMixin {
     // The inner class's outer instance: intermediary's field_44600, this$0 in the unobfuscated 26.x.
     @Shadow @Final private Warden this$0;
 
-    @Overwrite
-    public int getListenerRadius() {
+    /** Wardens hear vibrations from 36 blocks (vanilla's 16). */
+    @ModifyReturnValue(method = "getListenerRadius", at = @At("RETURN"))
+    private int playersVersus$hearingRange(int radius) {
         return 36;
     }
 

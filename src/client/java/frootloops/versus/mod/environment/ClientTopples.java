@@ -9,6 +9,7 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.entity.state.FallingBlockRenderState;
@@ -46,6 +47,11 @@ public final class ClientTopples {
 
     /** One of its falling blocks, and where its centre started. */
     private record Piece(Swing swing, Vec3 start) {}
+
+    /** How far a block is drawn turned over, in radians, and which way: noted on its render state. */
+    private record Turn(float angle, Direction way) {}
+
+    private static final RenderStateDataKey<Turn> TURN = RenderStateDataKey.create(() -> "players-versus:topple_turn");
 
     private static final Map<Integer, Swing> SWINGS = new HashMap<>();
     private static final Map<Integer, Piece> PIECES = new HashMap<>();
@@ -113,11 +119,7 @@ public final class ClientTopples {
     /** Where a felled tree's falling block is drawn this frame, and how far turned over; any other block, as it is. */
     public static void extract(FallingBlockEntity block, FallingBlockRenderState state, float partialTick) {
         Piece piece = PIECES.get(block.getId());
-        ToppleRenderState turn = (ToppleRenderState) state;
-        if (piece == null) {
-            turn.playersVersus$setTurn(0.0f, null);
-            return;
-        }
+        if (piece == null) return;
         Topple topple = piece.swing().topple;
         double angle = piece.swing().released ? topple.angle() : Mth.lerp(partialTick, topple.angleBefore(), topple.angle());
         if (!piece.swing().released) {
@@ -126,15 +128,15 @@ public final class ClientTopples {
             state.y = centre.y - 0.5;
             state.z = centre.z;
         }
-        turn.playersVersus$setTurn((float) angle, topple.way());
+        state.setData(TURN, new Turn((float) angle, topple.way()));
     }
 
     /** Turns the block about to be drawn over as far as its tree is, about its own centre. */
     public static void turn(FallingBlockRenderState state, PoseStack poseStack) {
-        ToppleRenderState turn = (ToppleRenderState) state;
-        Direction way = turn.playersVersus$turnWay();
-        if (way == null || turn.playersVersus$turn() == 0.0f) return;
+        Turn turn = state.getData(TURN);
+        if (turn == null || turn.angle() == 0.0f) return;
+        Direction way = turn.way();
         // Turning up toward the way it falls: about the level line across it (up x way)
-        poseStack.rotateAround(new Quaternionf().rotationAxis(turn.playersVersus$turn(), way.getStepZ(), 0.0f, -way.getStepX()), 0.0f, 0.5f, 0.0f);
+        poseStack.rotateAround(new Quaternionf().rotationAxis(turn.angle(), way.getStepZ(), 0.0f, -way.getStepX()), 0.0f, 0.5f, 0.0f);
     }
 }

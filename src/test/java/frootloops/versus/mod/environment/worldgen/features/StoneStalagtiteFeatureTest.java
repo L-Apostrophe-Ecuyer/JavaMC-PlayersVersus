@@ -2,6 +2,7 @@ package frootloops.versus.mod.environment.worldgen.features;
 
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
+import frootloops.versus.ModResources;
 import frootloops.versus.mod.environment.worldgen.TestGame;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -9,7 +10,6 @@ import org.junit.jupiter.api.Test;
 import java.io.IOException;
 import java.io.Reader;
 import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.OptionalInt;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Block;
@@ -27,7 +27,7 @@ class StoneStalagtiteFeatureTest {
     }
 
     private static StoneStalagtiteFeature decode(String name) throws IOException {
-        try (Reader reader = Files.newBufferedReader(Path.of("src/main/resources/data/players-versus/worldgen/feature", name + ".json"))) {
+        try (Reader reader = Files.newBufferedReader(ModResources.find("data/players-versus/worldgen/feature/" + name + ".json"))) {
             return StoneStalagtiteFeature.CODEC.codec().parse(JsonOps.INSTANCE, JsonParser.parseReader(reader)).getOrThrow();
         }
     }

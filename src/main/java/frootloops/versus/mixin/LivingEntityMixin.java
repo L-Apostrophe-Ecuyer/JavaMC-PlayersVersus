@@ -6,7 +6,6 @@ import frootloops.versus.mod.enchantments.EnchantRegistryHelper;
 import frootloops.versus.mod.environment.CustomBlocks;
 import frootloops.versus.mod.environment.blocks.clays.CustomMudBlock;
 import frootloops.versus.mod.items_and_effects.brewing.CustomStatusEffects;
-import frootloops.versus.mod.items_and_effects.brewing.effects.HauntingStatusEffect;
 import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.DamageTypeTags;
@@ -31,10 +30,8 @@ import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.*;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-import java.util.Collection;
 import java.util.Map;
 
 @Mixin(LivingEntity.class)
@@ -170,16 +167,5 @@ public abstract class LivingEntityMixin extends Entity {
             }
         }
         else if (this.getInvulnerableTime() > 10 && source.is(DamageTypes.ARROW)) this.setInvulnerableTime(12);
-    }
-
-    @Inject(method = "onEffectsRemoved", at = @At("HEAD"))
-    private void onStatusEffectsRemoved(Collection<MobEffectInstance> effects, CallbackInfo info) {
-        if(this.level().isClientSide()) return;
-        for(MobEffectInstance statusEffectInstance : effects) {
-            if (statusEffectInstance.getEffect() == CustomStatusEffects.HAUNTING) {
-                HauntingStatusEffect.removeEffect(((LivingEntity) (Object) this));
-                return;
-            }
-        }
     }
 }

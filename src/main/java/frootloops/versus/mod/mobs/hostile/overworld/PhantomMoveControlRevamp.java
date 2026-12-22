@@ -1,7 +1,6 @@
 package frootloops.versus.mod.mobs.hostile.overworld;
 
 import frootloops.versus.VersusMod;
-import frootloops.versus.mixin.mobs.hostile.overworld.PhantomAccessor;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.ai.control.MoveControl;
 import net.minecraft.world.entity.monster.Phantom;
@@ -26,7 +25,7 @@ public class PhantomMoveControlRevamp extends MoveControl {
             this.targetPos = this.mob.position().add(0, 8, 0);
         }
         else {
-            this.targetPos = ((PhantomAccessor)this.mob).getTargetPosition();
+            this.targetPos = ((Phantom) this.mob).moveTargetPoint;
         }
 
         double deltaX = targetPos.x - this.mob.getX();

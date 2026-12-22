@@ -1,5 +1,4 @@
 package frootloops.versus.mod.mobs.hostile.end;
-import frootloops.versus.VersusMod;
 import frootloops.versus.mod.Combat;
 import org.jetbrains.annotations.Nullable;
 
@@ -105,12 +104,9 @@ public class EndermanHideAndWaitGoal<T extends LivingEntity> extends Goal {
 
     private boolean teleportBackToPlayer() {
         if (!mob.level().isClientSide() && mob.isAlive()) {
-            //Vec3d vec3d = new Vec3d(mob.getX() - targetEntity.getX(), mob.getBodyY(0.5) - targetEntity.getEyeY(), mob.getZ() - targetEntity.getZ());
-            //vec3d = vec3d.normalize();
-            //double range = 16.0;
-            double x = targetEntity.getX() + (mob.getRandom().nextDouble() - 0.5) * 16.0;// - vec3d.x * range;
-            double y = targetEntity.getY() + (double)(mob.getRandom().nextInt(16) - 8);// - vec3d.y * range;
-            double z = targetEntity.getZ() + (mob.getRandom().nextDouble() - 0.5) * 16.0;// - vec3d.z * range;
+            double x = targetEntity.getX() + (mob.getRandom().nextDouble() - 0.5) * 16.0;
+            double y = targetEntity.getY() + (double)(mob.getRandom().nextInt(16) - 8);
+            double z = targetEntity.getZ() + (mob.getRandom().nextDouble() - 0.5) * 16.0;
             return teleportTo(x, y, z);
         }
         return false;
@@ -132,7 +128,6 @@ public class EndermanHideAndWaitGoal<T extends LivingEntity> extends Goal {
         boolean isBlockWet = blockState.getFluidState().is(FluidTags.WATER);
         if (isBlockPermitted && !isBlockWet) {
             Vec3 vec3d = mob.position();
-            //VersusMod.MOD_LOGGER.warn("    > " + mob.getEntityWorld().getTime() + ": Teleport attempt to " + mutable);
             if (mob.randomTeleport(x, y, z, true, state -> false)) {
                 mob.level().gameEvent(GameEvent.TELEPORT, vec3d, GameEvent.Context.of(mob));
                 if (!mob.isSilent()) {

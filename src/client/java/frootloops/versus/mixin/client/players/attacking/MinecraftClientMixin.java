@@ -111,9 +111,8 @@ public abstract class MinecraftClientMixin extends ReentrantBlockableEventLoop<R
         // Spears attack through 26.3's own piercing attack, which this overhaul of the melee attack doesn't know
         if (this.player.getMainHandItem().has(DataComponents.PIERCING_WEAPON)) return;
 
-        long timeStart;
+        long timeStart = DEBUG_MODE ? System.nanoTime() : 0L;
         if(DEBUG_MODE) {
-            timeStart = System.nanoTime();
             VersusMod.MOD_LOGGER.warn("");
             VersusMod.MOD_LOGGER.warn("PLAYERS - ATTACKING - MinecraftClientMixin - Started Clientside (doAttack)");
         }
@@ -124,26 +123,16 @@ public abstract class MinecraftClientMixin extends ReentrantBlockableEventLoop<R
         boolean canAttackEntities = attackProgress > Combat.MIN_COOLDOWN_TO_SWING;
         boolean canSoonAttackEntities = !canAttackEntities && attackProgress > 0.2f;
 
-        if(VersusSettings.Combat.CAN_AIM_ASSIST && (canAttackEntities || canSoonAttackEntities)) { // Enables some help & coyote time
-            if(attackProgress == 1.0f) prevTargettedEntity = null;
-            else if(this.hitResult.getType() != ENTITY) attemptToAimAssistTarget(prevTargettedEntity, attackRange);
-            else if(this.hitResult.getType() != ENTITY) attemptToAimAssistTarget(player.getLastHurtByMob(), attackRange);
-        }
-
-        if(DEBUG_MODE && System.nanoTime() - timeStart > 200000) VersusMod.MOD_LOGGER.warn("PLAYERS - ATTACKING - Aim assist was incredibly slow: " + ((double)(System.nanoTime() - timeStart)/1000000.0) + " ms");
+        if(VersusSettings.Combat.CAN_AIM_ASSIST && (canAttackEntities || canSoonAttackEntities)) this.playersVersus$aimAssist(attackProgress, attackRange); // Enables some help & coyote time
+        playersVersus$warnIfSlow(timeStart, 200000, "Aim assist was incredibly slow: ");
 
         boolean breakingBlock = false;
         boolean missedSwing = true;
         boolean brokeLitter = false;
         switch (this.hitResult.getType()) {
             case ENTITY: {
-                if(canAttackEntities && (attackRange * attackRange) > player.distanceToSqr(hitResult.getLocation())) {
-                    missedSwing = false;
-                    prevTargettedEntity = ((EntityHitResult) this.hitResult).getEntity();
-                    gameMode.attack(this.player, prevTargettedEntity);
-                }
-                else ticksAttackKeyPressed++;
-                if(DEBUG_MODE && System.nanoTime() - timeStart > 200000) VersusMod.MOD_LOGGER.warn("PLAYERS - ATTACKING - Attacking an entity took: " + ((double)(System.nanoTime() - timeStart)/1000000.0) + " ms");
+                missedSwing = !this.playersVersus$attackEntity(canAttackEntities, attackRange);
+                playersVersus$warnIfSlow(timeStart, 200000, "Attacking an entity took: ");
                 break;
             }
             case BLOCK: {
@@ -162,7 +151,7 @@ public abstract class MinecraftClientMixin extends ReentrantBlockableEventLoop<R
                     brokeLitter = true;
                 }
                 else ticksAttackKeyPressed++;
-                if(DEBUG_MODE && System.nanoTime() - timeStart > 200000) VersusMod.MOD_LOGGER.warn("PLAYERS - ATTACKING - Attacking a block took: " + ((double)(System.nanoTime() - timeStart)/1000000.0) + " ms");
+                playersVersus$warnIfSlow(timeStart, 200000, "Attacking a block took: ");
                 break;
             }
         }
@@ -185,6 +174,32 @@ public abstract class MinecraftClientMixin extends ReentrantBlockableEventLoop<R
         }
         cir.setReturnValue(breakingBlock);
         cir.cancel();
+    }
+
+    /** Some help aiming, and coyote time: the entity last targeted, if the crosshair just slipped off it. */
+    @Unique
+    private void playersVersus$aimAssist(float attackProgress, double attackRange) {
+        if(attackProgress == 1.0f) prevTargettedEntity = null;
+        else if(this.hitResult.getType() != ENTITY) attemptToAimAssistTarget(prevTargettedEntity, attackRange);
+        else if(this.hitResult.getType() != ENTITY) attemptToAimAssistTarget(player.getLastHurtByMob(), attackRange);
+    }
+
+    /** Attacks the entity under the crosshair if charged and in range, else counts the press; whether it attacked. */
+    @Unique
+    private boolean playersVersus$attackEntity(boolean canAttackEntities, double attackRange) {
+        if(canAttackEntities && (attackRange * attackRange) > player.distanceToSqr(hitResult.getLocation())) {
+            prevTargettedEntity = ((EntityHitResult) this.hitResult).getEntity();
+            gameMode.attack(this.player, prevTargettedEntity);
+            return true;
+        }
+        ticksAttackKeyPressed++;
+        return false;
+    }
+
+    /** In debug mode, warns when a step since timeStart took longer than so many nanoseconds. */
+    @Unique
+    private static void playersVersus$warnIfSlow(long timeStart, long nanos, String step) {
+        if(DEBUG_MODE && System.nanoTime() - timeStart > nanos) VersusMod.MOD_LOGGER.warn("PLAYERS - ATTACKING - " + step + ((double)(System.nanoTime() - timeStart)/1000000.0) + " ms");
     }
 
     private void attemptToAimAssistTarget(Entity entity, double range) {

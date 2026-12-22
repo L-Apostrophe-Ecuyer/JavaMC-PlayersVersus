@@ -34,6 +34,19 @@ jobs:
       - name: build
         # --continue: a failing test still leaves the jar to try; the build stays red
         run: ./gradlew build --continue
+      - name: setup python for the certificate
+        if: ${{ always() }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: the certificate (tools/certificate.py)
+        # Fails if a reduction applies again: a file nothing names, a duplicate, an override equal to vanilla's,
+        # an accessor mixin, a clone, a function over complexity 25, an unoptimised PNG... (tools/certificate-allow.txt
+        # lists what stays, and why). jscpd comes through npx.
+        if: ${{ always() }}
+        run: |
+          pip install lizard==1.26.2 pyoxipng==9.1.1
+          python3 tools/certificate.py
       - name: capture build artifacts
         if: ${{ always() && matrix.java == '25' }} # Only upload artifacts built from latest java
         uses: actions/upload-artifact@v4

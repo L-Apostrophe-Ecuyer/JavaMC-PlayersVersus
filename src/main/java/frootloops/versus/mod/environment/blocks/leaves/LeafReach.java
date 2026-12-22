@@ -1,10 +1,11 @@
 package frootloops.versus.mod.environment.blocks.leaves;
 
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
+import frootloops.versus.mod.environment.CustomBlocks;
+import it.unimi.dsi.fastutil.longs.LongArrayList;
+import it.unimi.dsi.fastutil.longs.LongList;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.Map;
-import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
@@ -20,7 +21,8 @@ import net.minecraft.world.level.block.state.BlockState;
 /**
  * What keeps natural leaves alive (LeavesMixin): one of their own tree's logs, stripped or not, within vanilla's six
  * blocks, counting through leaves of their own kind. Oak leaves also take the jungle log a jungle bush grows them on,
- * azalea's two leaves are one kind, and leaves whose tree has no logs of its own here take any log.
+ * azalea's two leaves are one kind, so are spruce leaves and the cypress's lighter leaves among them, and leaves whose
+ * tree has no logs of its own here take any log.
  *
  * <p>Built the first time a leaf asks, not as a static part of the leaves block: that class loads while the game is still
  * making its blocks, before any leaves exist to be keys.
@@ -36,7 +38,9 @@ public final class LeafReach {
             Blocks.DARK_OAK_LEAVES, logs("dark_oak_logs"),
             Blocks.JUNGLE_LEAVES, BlockTags.JUNGLE_LOGS,
             Blocks.ACACIA_LEAVES, logs("acacia_logs"),
-            Blocks.CHERRY_LEAVES, logs("cherry_logs"));
+            Blocks.CHERRY_LEAVES, logs("cherry_logs"),
+            // The cypress's lighter leaves, among its spruce leaves on its spruce trunk
+            CustomBlocks.CYPRESS_LEAVES, logs("spruce_logs"));
 
     private LeafReach() {
     }
@@ -50,7 +54,7 @@ public final class LeafReach {
 
     /** Whether a log's reach passes from this neighbour on to these leaves: leaves of their own kind. */
     public static boolean isOwnKind(Block leaves, BlockState neighbour) {
-        return neighbour.is(leaves) || isAzalea(leaves) && isAzalea(neighbour.getBlock());
+        return neighbour.is(leaves) || isAzalea(leaves) && isAzalea(neighbour.getBlock()) || isSpruce(leaves) && isSpruce(neighbour.getBlock());
     }
 
     /**
@@ -61,19 +65,22 @@ public final class LeafReach {
      * cut-off crown's leaves would otherwise count up a step a tick.
      */
     public static int searchDistance(LevelReader level, BlockPos start, Block leaves) {
-        Set<BlockPos> seen = new HashSet<>();
-        seen.add(start);
-        List<BlockPos> ring = List.of(start);
+        // Positions as numbers: every leaf of a felled tree searches, up to 377 blocks each
+        LongSet seen = new LongOpenHashSet(400);
+        seen.add(start.asLong());
+        LongList ring = LongList.of(start.asLong());
+        BlockPos.MutableBlockPos neighbour = new BlockPos.MutableBlockPos();
+        Direction[] directions = Direction.values();
         for (int distance = 1; distance <= 6 && !ring.isEmpty(); distance++) {
-            List<BlockPos> next = new ArrayList<>();
-            for (BlockPos pos : ring) {
-                for (Direction direction : Direction.values()) {
-                    BlockPos neighbour = pos.relative(direction);
-                    if (!seen.add(neighbour)) continue;
+            LongList next = new LongArrayList();
+            for (int i = 0; i < ring.size(); i++) {
+                for (Direction direction : directions) {
+                    neighbour.set(ring.getLong(i)).move(direction);
+                    if (!seen.add(neighbour.asLong())) continue;
                     if (!level.hasChunkAt(neighbour)) return UNKNOWN;
                     BlockState state = level.getBlockState(neighbour);
                     if (isOwnLog(leaves, state)) return distance;
-                    if (isOwnKind(leaves, state) && !state.getValue(LeavesBlock.PERSISTENT)) next.add(neighbour);
+                    if (isOwnKind(leaves, state) && !state.getValue(LeavesBlock.PERSISTENT)) next.add(neighbour.asLong());
                 }
             }
             ring = next;
@@ -88,5 +95,10 @@ public final class LeafReach {
 
     private static boolean isAzalea(Block leaves) {
         return leaves == Blocks.AZALEA_LEAVES || leaves == Blocks.FLOWERING_AZALEA_LEAVES;
+    }
+
+    /** Spruce leaves and the cypress's lighter leaves, which a cypress grows mixed: each reaches its trunk through the other. */
+    private static boolean isSpruce(Block leaves) {
+        return leaves == Blocks.SPRUCE_LEAVES || leaves == CustomBlocks.CYPRESS_LEAVES;
     }
 }

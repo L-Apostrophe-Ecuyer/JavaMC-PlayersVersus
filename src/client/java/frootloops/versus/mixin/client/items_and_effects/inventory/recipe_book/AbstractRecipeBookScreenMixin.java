@@ -21,7 +21,7 @@ public abstract class AbstractRecipeBookScreenMixin {
     @Inject(method = "isHovering", at = @At("HEAD"), cancellable = true)
     private void playersVersus$windowCoversSlots(int x, int y, int width, int height, double mouseX, double mouseY, CallbackInfoReturnable<Boolean> cir) {
         if (!this.recipeBookComponent.isVisible()) return;
-        RecipeBookPopups popups = (RecipeBookPopups) ((RecipeBookComponentAccessor) this.recipeBookComponent).playersVersus$page();
+        RecipeBookPopups popups = (RecipeBookPopups) this.recipeBookComponent.recipeBookPage;
         if (popups.playersVersus$windowContains(mouseX, mouseY)) cir.setReturnValue(false);
     }
 }

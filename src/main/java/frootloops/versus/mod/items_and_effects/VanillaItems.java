@@ -57,6 +57,8 @@ public class VanillaItems {
     public static void onInitialize() {
         setUpTransformVanillaItemsToModded(); // This is to replace vanilla items with modded ones, when components don't do the job
 
+        ItemUses.register();
+
         // Modify default components:
         DefaultItemComponentEvents.MODIFY.addPhaseOrdering(Event.DEFAULT_PHASE, Identifier.fromNamespaceAndPath(VersusMod.MOD_ID, "late"));
 

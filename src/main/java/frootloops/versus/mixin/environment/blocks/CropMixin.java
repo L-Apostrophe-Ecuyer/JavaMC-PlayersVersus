@@ -1,5 +1,7 @@
 package frootloops.versus.mixin.environment.blocks;
 
+import com.llamalad7.mixinextras.sugar.Local;
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import frootloops.versus.mod.environment.CustomBlocks;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.server.level.ServerPlayer;
@@ -32,9 +34,10 @@ public abstract class CropMixin extends VegetationBlock {
         super(settings);
     }
 
-    @Override
-    public boolean mayPlaceOn(BlockState floor, BlockGetter world, BlockPos pos) {
-        return (floor.is(Blocks.FARMLAND) || floor.is(CustomBlocks.BROWN_MUD));
+    /** Crops also grow on brown mud. */
+    @ModifyReturnValue(method = "mayPlaceOn", at = @At("RETURN"))
+    private boolean playersVersus$onBrownMud(boolean original, @Local(argsOnly = true) BlockState floor) {
+        return original || floor.is(CustomBlocks.BROWN_MUD);
     }
 
     @Shadow

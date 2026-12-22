@@ -29,6 +29,7 @@ import net.minecraft.world.item.trading.MerchantOffers;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Overwrite;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Constant;
@@ -79,6 +80,8 @@ public abstract class VillagerEntityMixin extends AbstractVillager implements Vi
     }
 
 
+    // Overwrite, not an injection: the trade tables are the mod's own (RevampedTradeFactories); vanilla's pick would draw randomness first.
+    @Overwrite
     @Override
     protected void updateTrades(ServerLevel level) {
         VillagerData villagerData = this.getVillagerData();
@@ -187,6 +190,8 @@ public abstract class VillagerEntityMixin extends AbstractVillager implements Vi
         return 6000L;
     }
 
+    // Overwrite, not an injection: levelling up is immediate, heals and pays experience by level; vanilla's random orb and its level-up delayed to the next ticks are replaced.
+    @Overwrite
     @Override
     public void rewardTradeXp(MerchantOffer offer) {
         int experienceFromOffer = offer.getXp();

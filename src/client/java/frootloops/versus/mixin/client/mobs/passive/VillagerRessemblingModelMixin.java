@@ -13,6 +13,7 @@ import net.minecraft.util.Mth;
 import frootloops.versus.mod.mobs.VillagerEarParts;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -23,8 +24,7 @@ import java.util.function.Function;
 @Mixin(VillagerModel.class)
 public abstract class VillagerRessemblingModelMixin extends EntityModel<VillagerRenderState> implements HeadedModel, VillagerLikeModel {
 
-    private ModelPart rightEar;
-    private ModelPart leftEar;
+    @Unique private ModelPart leftEar, rightEar;
 
     protected VillagerRessemblingModelMixin(ModelPart modelPart, Function<Identifier, RenderType> function) {
         super(modelPart, function);
@@ -33,8 +33,8 @@ public abstract class VillagerRessemblingModelMixin extends EntityModel<Villager
 
     @Inject(method = "<init>", at = @At("TAIL"))
     public void constructorHead(ModelPart root, CallbackInfo ci) {
-        this.rightEar = root.getChild(PartNames.HEAD).getChild(PartNames.LEFT_EAR);
-        this.leftEar = root.getChild(PartNames.HEAD).getChild(PartNames.RIGHT_EAR);
+        this.leftEar = root.getChild(PartNames.HEAD).getChild(PartNames.LEFT_EAR);
+        this.rightEar = root.getChild(PartNames.HEAD).getChild(PartNames.RIGHT_EAR);
     }
 
 
@@ -48,13 +48,7 @@ public abstract class VillagerRessemblingModelMixin extends EntityModel<Villager
 
     @Inject(method = "setupAnim(Lnet/minecraft/client/renderer/entity/state/VillagerRenderState;)V", at = @At("HEAD"))
     public void setAngles(VillagerRenderState renderState, CallbackInfo info) {
-        float f = renderState.walkAnimationPos;
-        float g = renderState.walkAnimationSpeed;
-        float h = (float) (Math.PI / 6);
-        float i = renderState.ageInTicks * 0.1F + f * 0.5F;
-        float j = 0.08F + g * 0.4F;
-        this.leftEar.zRot = (float) (-h) - Mth.cos(i * 1.2F) * j;
-        this.rightEar.zRot = (float) (h) + Mth.cos(i) * j;
+        VillagerEarParts.animate(this.leftEar, this.rightEar, renderState);
     }
 
 }

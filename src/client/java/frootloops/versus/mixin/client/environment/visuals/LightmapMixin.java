@@ -1,5 +1,7 @@
 package frootloops.versus.mixin.client.environment.visuals;
 
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import com.llamalad7.mixinextras.sugar.Local;
 import frootloops.versus.VersusSettings;
 import frootloops.versus.mod.environment.LunarDarkness;
 import frootloops.versus.mod.environment.WorldTime;
@@ -9,15 +11,15 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.LightmapRenderStateExtractor;
 import net.minecraft.client.renderer.state.LightmapRenderState;
-import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Overwrite;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Constant;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyConstant;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Environment(EnvType.CLIENT)
@@ -42,13 +44,19 @@ public abstract class LightmapMixin {
         state.skyFactor = LunarDarkness.skyFactor(state.skyFactor, WorldTime.dayTime(level));
     }
 
-    @Overwrite
-    private float calculateDarknessScale(LivingEntity entity, float factor, float delta) {
-        if(factor > 0f) return Math.max(0.0f, Mth.cos(((float)entity.tickCount - delta) * (float)Math.PI * 0.025f) * factor);
+    /** The Darkness effect pulses at its full strength (vanilla's is 0.45 of it). */
+    @ModifyConstant(method = "calculateDarknessScale", constant = @Constant(floatValue = 0.45F))
+    private float playersVersus$fullDarkness(float scale) {
+        return 1.0F;
+    }
+
+    /** Without the Darkness effect, the deep dark: from y 0 down, to a most of 48/512 below y -48. */
+    @ModifyReturnValue(method = "calculateDarknessScale", at = @At("RETURN"))
+    private float playersVersus$depthDarkness(float darkness, @Local(argsOnly = true) LivingEntity entity, @Local(argsOnly = true, ordinal = 0) float factor) {
+        if (factor > 0f) return darkness;
         // Night vision lifts the depth darkness (1.21.10 learnt of it from the night vision factor it had just modified).
-        else if(entity.hasEffect(MobEffects.NIGHT_VISION)) return 0f;
-        else if(entity.getY() < -48d) return 48f/512f;
-        else if(entity.getY() < 0d) return -((float)entity.getY())/512f;
-        else return 0f;
+        if (entity.hasEffect(MobEffects.NIGHT_VISION)) return 0f;
+        if (entity.getY() < -48d) return 48f / 512f;
+        return entity.getY() < 0d ? -((float) entity.getY()) / 512f : 0f;
     }
 }

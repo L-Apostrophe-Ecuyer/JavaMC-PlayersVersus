@@ -65,7 +65,6 @@ public abstract class MinecraftClientMixin extends ReentrantBlockableEventLoop<R
                 VersusMod.MOD_LOGGER.error("Null returned as 'hitResult', this shouldn't happen!");
             }
 
-            InteractionResult actionResult = null;
             // Which hand goes first, and whether the world or the item comes into it, is HandSelection's: it guesses what
             // the player means (blocking an attack, landing in water, opening the table in front of them) by fixed rules
             for (HandPlan.Step step : HandSelection.plan(this.player, this.level, this.hitResult)) {
@@ -75,60 +74,9 @@ public abstract class MinecraftClientMixin extends ReentrantBlockableEventLoop<R
                 // An item on cooldown leaves the block or entity to the other hand, which can use it without the item
                 // the server would refuse
                 boolean onCooldown = HandSelection.onCooldown(this.player, hand);
-                if (step.world() && !onCooldown && this.hitResult != null) {
-                    switch (this.hitResult.getType()) {
-                        case ENTITY:
-                            EntityHitResult entityHitResult = (EntityHitResult)this.hitResult;
-                            Entity entity = entityHitResult.getEntity();
-                            if (!this.level.getWorldBorder().isWithinBounds(entity.blockPosition())) {
-                                info.cancel();
-                                return;
-                            }
-                            // 26.3 also checks the reach: an entity can be picked from further than it can be interacted
-                            // with, and then the held item is used, as when nothing is picked
-                            if (!this.player.isWithinEntityInteractionRange(entity, 0.0)) break;
-
-                            // Use chest if item frame clicked on accident
-                            if(!this.player.isShiftKeyDown() && entity instanceof ItemFrame itemFrameEntity) {
-                                BlockPos pos = itemFrameEntity.getPos().relative(itemFrameEntity.getNearestViewDirection(), -1);
-                                BlockState state = level.getBlockState(pos);
-                                if(state.getBlock() instanceof AbstractChestBlock) {
-                                    BlockHitResult blockHitResult = new BlockHitResult(hitResult.getLocation(), itemFrameEntity.getNearestViewDirection(), pos, false);
-                                    actionResult = this.gameMode.useItemOn(this.player, hand, blockHitResult);
-                                    if (actionResult instanceof InteractionResult.Success success && success.swingSource() == InteractionResult.SwingSource.PREDICTED) this.player.swing(hand, itemStack.getInteractAnimation(), false);
-                                    info.cancel();
-                                    return;
-                                }
-                            }
-
-                            actionResult = this.gameMode.interact(this.player, entity, entityHitResult, hand);
-                            if (actionResult instanceof InteractionResult.Success success) {
-                                if (success.swingSource() == InteractionResult.SwingSource.PREDICTED) {
-                                    this.player.swing(hand, itemStack.getInteractAnimation(), false);
-                                }
-                                info.cancel();
-                                return;
-                            }
-                            break;
-                        case BLOCK:
-                            actionResult = this.playersVersus$useOnBlock(hand, itemStack, (BlockHitResult)this.hitResult);
-                            if (actionResult instanceof InteractionResult.Success || actionResult instanceof InteractionResult.Fail) {
-                                info.cancel();
-                                return;
-                            }
-                            break;
-                        case MISS:
-                            // Reach-around: nothing under the crosshair, looking down past the edge of the block below.
-                            // If the block can't go there, the item is used as with nothing under the crosshair (a lily
-                            // pad still goes on the water below)
-                            BlockHitResult around = ClientPlacement.INSTANCE.reachAround(this.player, hand);
-                            if (around != null && (ClientPlacement.INSTANCE.refuses(this.player, hand, around)
-                                    || this.playersVersus$useOnBlock(hand, itemStack, around) instanceof InteractionResult.Success)) {
-                                info.cancel();
-                                return;
-                            }
-                            break;
-                    }
+                if (step.world() && !onCooldown && this.hitResult != null && this.playersVersus$useOnWorld(hand, itemStack)) {
+                    info.cancel();
+                    return;
                 }
 
                 if (step.item() && !onCooldown && !itemStack.isEmpty() && this.gameMode.useItem(this.player, hand) instanceof InteractionResult.Success success3) {
@@ -144,6 +92,57 @@ public abstract class MinecraftClientMixin extends ReentrantBlockableEventLoop<R
             }
         }
         info.cancel();
+    }
+
+    /** The hand used on what's under the crosshair; whether that ends the click. */
+    @Unique
+    private boolean playersVersus$useOnWorld(InteractionHand hand, ItemStack itemStack) {
+        switch (this.hitResult.getType()) {
+            case ENTITY:
+                return this.playersVersus$useOnEntity(hand, itemStack, (EntityHitResult) this.hitResult);
+            case BLOCK:
+                InteractionResult actionResult = this.playersVersus$useOnBlock(hand, itemStack, (BlockHitResult)this.hitResult);
+                return actionResult instanceof InteractionResult.Success || actionResult instanceof InteractionResult.Fail;
+            case MISS:
+                // Reach-around: nothing under the crosshair, looking down past the edge of the block below.
+                // If the block can't go there, the item is used as with nothing under the crosshair (a lily
+                // pad still goes on the water below)
+                BlockHitResult around = ClientPlacement.INSTANCE.reachAround(this.player, hand);
+                return around != null && (ClientPlacement.INSTANCE.refuses(this.player, hand, around)
+                        || this.playersVersus$useOnBlock(hand, itemStack, around) instanceof InteractionResult.Success);
+        }
+        return false;
+    }
+
+    /** The hand used on an entity, or on the chest behind an item frame clicked by accident; whether that ends the click. */
+    @Unique
+    private boolean playersVersus$useOnEntity(InteractionHand hand, ItemStack itemStack, EntityHitResult entityHitResult) {
+        Entity entity = entityHitResult.getEntity();
+        if (!this.level.getWorldBorder().isWithinBounds(entity.blockPosition())) return true;
+        // 26.3 also checks the reach: an entity can be picked from further than it can be interacted
+        // with, and then the held item is used, as when nothing is picked
+        if (!this.player.isWithinEntityInteractionRange(entity, 0.0)) return false;
+
+        // Use chest if item frame clicked on accident
+        if(!this.player.isShiftKeyDown() && entity instanceof ItemFrame itemFrameEntity) {
+            BlockPos pos = itemFrameEntity.getPos().relative(itemFrameEntity.getNearestViewDirection(), -1);
+            BlockState state = level.getBlockState(pos);
+            if(state.getBlock() instanceof AbstractChestBlock) {
+                BlockHitResult blockHitResult = new BlockHitResult(hitResult.getLocation(), itemFrameEntity.getNearestViewDirection(), pos, false);
+                InteractionResult actionResult = this.gameMode.useItemOn(this.player, hand, blockHitResult);
+                if (actionResult instanceof InteractionResult.Success success && success.swingSource() == InteractionResult.SwingSource.PREDICTED) this.player.swing(hand, itemStack.getInteractAnimation(), false);
+                return true;
+            }
+        }
+
+        InteractionResult actionResult = this.gameMode.interact(this.player, entity, entityHitResult, hand);
+        if (actionResult instanceof InteractionResult.Success success) {
+            if (success.swingSource() == InteractionResult.SwingSource.PREDICTED) {
+                this.player.swing(hand, itemStack.getInteractAnimation(), false);
+            }
+            return true;
+        }
+        return false;
     }
 
     /**

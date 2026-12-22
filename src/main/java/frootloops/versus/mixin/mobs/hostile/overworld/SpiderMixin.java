@@ -1,5 +1,7 @@
 package frootloops.versus.mixin.mobs.hostile.overworld;
 
+import com.llamalad7.mixinextras.sugar.Local;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import frootloops.versus.mod.environment.WorldTime;
 import frootloops.versus.mod.mobs.hostile.overworld.crawling.GripState;
@@ -12,7 +14,6 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.tags.BiomeTags;
 import net.minecraft.world.*;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -31,8 +32,6 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.monster.skeleton.Skeleton;
 import net.minecraft.world.entity.monster.spider.Spider;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.LevelAccessor;
-import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.WebBlock;
@@ -44,6 +43,7 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Overwrite;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -82,19 +82,6 @@ public class SpiderMixin extends Monster implements SurfaceCrawler {
     }
 
     @Override
-    public boolean checkSpawnRules(LevelAccessor world, EntitySpawnReason spawnReason) {
-        if(spawnReason != EntitySpawnReason.NATURAL) return super.checkSpawnRules(world, spawnReason);
-
-        int y = this.blockPosition().getY();
-        if(y < -8) return false;
-
-        int ySpawnBonus = world.getBiome(this.blockPosition()).is(BiomeTags.SPAWNS_WARM_VARIANT_FROGS) ? 32 : 0;
-        if(y > 96 + ySpawnBonus) return false;
-        if(y > 64 + ySpawnBonus && world.getBrightness(LightLayer.SKY, this.blockPosition()) > 2) return false;
-        return super.checkSpawnRules(world, spawnReason);
-    }
-
-    @Override
     public int calculateFallDamage(double fallDistance, float damageMultiplier) {
         return super.calculateFallDamage(fallDistance, damageMultiplier) - 10;
     }
@@ -114,6 +101,8 @@ public class SpiderMixin extends Monster implements SurfaceCrawler {
         return super.getBaseExperienceReward(world);
     }
 
+    // Overwrite, not an injection: the effect roll has the mod's odds (hard, full moon, deep) and comes before the size and speed variants; vanilla's own roll would draw randomness first.
+    @Overwrite
     @Override
     @Nullable
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor world, DifficultyInstance difficulty, EntitySpawnReason spawnReason, @Nullable SpawnGroupData entityData) {
@@ -296,10 +285,9 @@ public class SpiderMixin extends Monster implements SurfaceCrawler {
         return this.isBaby() ? 0.85F : 1.3F;
     }
 
-    @Override
-    public void makeStuckInBlock(BlockState state, Vec3 multiplier) {
-        if (!(state.getBlock() instanceof WebBlock)) {
-            super.makeStuckInBlock(state, multiplier);
-        }
+    /** Spiders walk through every web, not only cobwebs. */
+    @ModifyExpressionValue(method = "makeStuckInBlock", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/state/BlockState;is(Ljava/lang/Object;)Z"))
+    private boolean playersVersus$anyWeb(boolean original, @Local(argsOnly = true) BlockState state) {
+        return original || state.getBlock() instanceof WebBlock;
     }
 }

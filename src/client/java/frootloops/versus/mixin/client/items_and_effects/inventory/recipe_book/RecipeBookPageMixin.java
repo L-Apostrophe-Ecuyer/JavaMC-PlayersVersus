@@ -82,7 +82,7 @@ public abstract class RecipeBookPageMixin implements RecipeBookPopups {
         ContextMap context = SlotDisplayContext.fromLevel(this.minecraft.level);
         List<RecipeCollection> listed = collections;
         if (VersusSettings.QOL.DO_RECIPE_BOOK_COLLECTIONS) {
-            EditBox search = ((RecipeBookComponentAccessor) this.parent).playersVersus$searchBox();
+            EditBox search = this.parent.searchBox;
             listed = RecipeBookCollections.regroup(collections, context, search == null ? "" : search.getValue(), filtering);
         } else if (VersusSettings.QOL.DO_SMART_RECIPE_ORDER) {
             listed = RecipeBookSorting.sortCollections(collections, context);
@@ -146,7 +146,7 @@ public abstract class RecipeBookPageMixin implements RecipeBookPopups {
         if (this.overlay.isVisible()) this.overlay.setVisible(false);
         // An icon is used as a group's button: a left click places its recipe, and one of several opens their shapes
         if (event.isLeftMouse()) {
-            ((RecipeBookComponentAccessor) this.parent).playersVersus$tryPlaceRecipe(item, item.recipe().id(), event.hasShiftDown() || doubleClick);
+            this.parent.tryPlaceRecipe(item, item.recipe().id(), event.hasShiftDown() || doubleClick);
         }
         if (item.hasSeveralRecipes()) {
             this.playersVersus$openAtCell(item);
@@ -190,20 +190,27 @@ public abstract class RecipeBookPageMixin implements RecipeBookPopups {
         ItemRecipes cell = overWindow ? window.itemAt(mouseX, mouseY) : null;
         RecipeCollection hovered = cell != null ? cell : button != null ? button.getCollection() : null;
 
-        // Collections: their popup of icons, until it's kept. The recipe shapes of one of its icons count as part of it.
-        if (!window.isPinned()) {
-            FamilyRecipes family = hovered instanceof FamilyRecipes collection ? collection : null;
-            FamilyRecipes shown = window.family();
-            boolean overItsGroupPopup = shown != null && this.overlay.isVisible() && this.playersVersus$popupContains(mouseX, mouseY)
-                    && shown.items().contains(this.overlay.getRecipeCollection());
-            switch (this.playersVersus$familyHover.update(family, window.isVisible(), overWindow || overItsGroupPopup || window.shows(hovered), now)) {
-                case OPEN -> window.peek(family, button.getX(), button.getY() + button.getHeight());
-                case CLOSE -> window.close();
-                case NONE -> {}
-            }
-        }
+        if (!window.isPinned()) this.playersVersus$hoverFamily(window, hovered, button, overWindow, mouseX, mouseY, now);
+        this.playersVersus$hoverGroup(hovered, cell, button, x, y, mouseX, mouseY, now);
+    }
 
-        // Groups of several recipes: their shapes
+    /** Collections: their popup of icons, until it's kept. The recipe shapes of one of its icons count as part of it. */
+    @Unique
+    private void playersVersus$hoverFamily(FamilyWindow window, @Nullable RecipeCollection hovered, @Nullable RecipeButton button, boolean overWindow, int mouseX, int mouseY, long now) {
+        FamilyRecipes family = hovered instanceof FamilyRecipes collection ? collection : null;
+        FamilyRecipes shown = window.family();
+        boolean overItsGroupPopup = shown != null && this.overlay.isVisible() && this.playersVersus$popupContains(mouseX, mouseY)
+                && shown.items().contains(this.overlay.getRecipeCollection());
+        switch (this.playersVersus$familyHover.update(family, window.isVisible(), overWindow || overItsGroupPopup || window.shows(hovered), now)) {
+            case OPEN -> window.peek(family, button.getX(), button.getY() + button.getHeight());
+            case CLOSE -> window.close();
+            case NONE -> {}
+        }
+    }
+
+    /** Groups of several recipes: their shapes. */
+    @Unique
+    private void playersVersus$hoverGroup(@Nullable RecipeCollection hovered, @Nullable ItemRecipes cell, @Nullable RecipeButton button, int x, int y, int mouseX, int mouseY, long now) {
         RecipeCollection group = hovered != null && !(hovered instanceof FamilyRecipes) && playersVersus$severalRecipes(hovered) ? hovered : null;
         boolean open = this.overlay.isVisible();
         boolean overOpenGroup = open && (this.playersVersus$popupContains(mouseX, mouseY) || hovered == this.overlay.getRecipeCollection());

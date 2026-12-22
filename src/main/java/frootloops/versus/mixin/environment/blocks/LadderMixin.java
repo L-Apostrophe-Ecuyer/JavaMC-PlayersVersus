@@ -25,26 +25,11 @@ public abstract class LadderMixin extends BlockBehaviour {
         super(settings);
     }
 
-    @Override
-    public BlockState updateShape(
-            BlockState state,
-            LevelReader world,
-            ScheduledTickAccess tickView,
-            BlockPos pos,
-            Direction direction,
-            BlockPos neighborPos,
-            BlockState neighborState,
-            RandomSource random
-    ) {
-        if (!state.canSurvive(world, pos)) { // Now
-            return Blocks.AIR.defaultBlockState();
-        } else {
-            if (state.getValue(LadderBlock.WATERLOGGED)) {
-                tickView.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(world));
-            }
-
-            return super.updateShape(state, world, tickView, pos, direction, neighborPos, neighborState, random);
-        }
+    /** A ladder falls as soon as nothing holds it, not only when its own wall changes: it can hang from the ladder above. */
+    @Inject(method = "updateShape", at = @At("HEAD"), cancellable = true)
+    private void playersVersus$fallWhenUnheld(BlockState state, LevelReader world, ScheduledTickAccess tickView, BlockPos pos, Direction direction,
+                                              BlockPos neighborPos, BlockState neighborState, RandomSource random, CallbackInfoReturnable<BlockState> cir) {
+        if (!state.canSurvive(world, pos)) cir.setReturnValue(Blocks.AIR.defaultBlockState());
     }
 
     @Inject(method = "canSurvive", at = @At("RETURN"), cancellable = true)

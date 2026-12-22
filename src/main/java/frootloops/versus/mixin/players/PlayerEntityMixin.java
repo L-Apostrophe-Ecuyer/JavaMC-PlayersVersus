@@ -6,7 +6,6 @@ import frootloops.versus.mod.enchantments.EnchantRegistryHelper;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.util.Prediction;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
@@ -20,7 +19,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityReference;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -45,6 +43,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.BrushableBlock;
 import net.minecraft.world.level.block.ShulkerBoxBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
 import org.spongepowered.asm.mixin.Shadow;
@@ -76,33 +75,14 @@ public abstract class PlayerEntityMixin extends LivingEntity {
 
     @Shadow protected void removeEntitiesOnShoulder() {}
 
+    /** The reach to entities is the attack range (Combat), whatever the attribute says. */
+    @ModifyReturnValue(method = "entityInteractionRange", at = @At("RETURN"))
+    private double playersVersus$attackRange(double range) {
+        return Combat.getAttackRange((Player) ((Object) this));
+    }
+
+    // Overwrite, not an injection: the mod's difficulty scaling, waking and eating interruption sit between vanilla's checks; this copies them and must be compared with vanilla's on each update.
     @Overwrite
-    public double entityInteractionRange() {
-        return Combat.getAttackRange((Player) ((Object)this));
-    }
-
-    @Inject(method = "createAttributes", at = @At(value = "HEAD"), cancellable = true)
-    private static void createPlayerAttributes(CallbackInfoReturnable<AttributeSupplier.Builder> cir) {
-        cir.setReturnValue(
-                LivingEntity.createLivingAttributes()
-                        .add(BuiltInRegistries.ATTRIBUTE.wrapAsHolder(Combat.CRITICAL_ATTACK_DAMAGE_ATTRIBUTE))
-                        .add(BuiltInRegistries.ATTRIBUTE.wrapAsHolder(Combat.SPRINT_ATTACK_DAMAGE_ATTRIBUTE))
-                        .add(Attributes.ATTACK_DAMAGE, Combat.PLAYER_BASE_ATTACK_DAMAGE)
-                        .add(Attributes.ATTACK_SPEED,  Combat.PLAYER_BASE_ATTACK_SPEED)
-                        .add(Attributes.MOVEMENT_SPEED, 0.1F)
-                        .add(Attributes.LUCK)
-                        .add(Attributes.BLOCK_INTERACTION_RANGE, 5.0)
-                        .add(Attributes.ENTITY_INTERACTION_RANGE,  Combat.PLAYER_BASE_ATTACK_REACH)
-                        .add(Attributes.BLOCK_BREAK_SPEED)
-                        .add(Attributes.SUBMERGED_MINING_SPEED)
-                        .add(Attributes.SNEAKING_SPEED)
-                        .add(Attributes.MINING_EFFICIENCY)
-                        .add(Attributes.SWEEPING_DAMAGE_RATIO)
-                        .add(Attributes.WAYPOINT_TRANSMIT_RANGE, 6.0E7)
-                        .add(Attributes.WAYPOINT_RECEIVE_RANGE, 6.0E7)
-        );
-    }
-
     @Override
     public boolean hurtServer(ServerLevel world, DamageSource source, float amount) {
         if (this.isInvulnerableTo(world, source)) return false;
@@ -275,6 +255,8 @@ public abstract class PlayerEntityMixin extends LivingEntity {
 
 
     // Upon death, important items take much longer to despawn! And players that killed another player get dibs on the loot, as well.
+    // Overwrite, not an injection: every item drops with the mod's lifetimes, and cursed items vanish first; vanilla's would drop them all before.
+    @Overwrite
     @Override
     public void dropEquipment(ServerLevel world) {
         super.dropEquipment(world);

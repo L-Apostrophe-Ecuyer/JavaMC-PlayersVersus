@@ -3,18 +3,16 @@ package frootloops.versus.mixin.client.items_and_effects.inventory;
 import frootloops.versus.mod.environment.CustomBlockItems;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.world.entity.SlotAccess;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.flag.FeatureFlagSet;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ClickAction;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.sugar.Local;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Overwrite;
-import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.injection.At;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -22,10 +20,6 @@ import java.util.Map;
 @Environment(EnvType.CLIENT)
 @Mixin(AbstractContainerMenu.class)
 public class ItemMergingMixin {
-
-    @Shadow private SlotAccess createCarriedSlotAccess() {
-        return null;
-    }
 
     private static final Map<Item, Object[]> CONVERSION_MAP = new HashMap<>();
     static {
@@ -49,13 +43,10 @@ public class ItemMergingMixin {
         CONVERSION_MAP.put(Items.SLIME_BALL, new Object[]{Items.SLIME_BLOCK, 4});
     }
 
-    @Overwrite
-    private boolean tryItemClickBehaviourOverride(Player player, ClickAction clickType, Slot slot, ItemStack stack, ItemStack cursorStack) {
-        FeatureFlagSet featureSet = player.level().enabledFeatures();
-        if (cursorStack.isItemEnabled(featureSet) && (cursorStack.overrideStackedOnOther(slot, clickType, player) || ItemMergingMixin.tryFuseWithStack(cursorStack, slot, clickType))) {
-            return true;
-        }
-        return stack.isItemEnabled(featureSet) && stack.overrideOtherStackedOnMe(cursorStack, slot, clickType, player, this.createCarriedSlotAccess());
+    /** The carried stack, when nothing else takes it, fuses with the one it is put on (CONVERSION_MAP). */
+    @ModifyExpressionValue(method = "tryItemClickBehaviourOverride", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/ItemStack;overrideStackedOnOther(Lnet/minecraft/world/inventory/Slot;Lnet/minecraft/world/inventory/ClickAction;Lnet/minecraft/world/entity/player/Player;)Z"))
+    private boolean playersVersus$fuse(boolean handled, @Local(argsOnly = true, ordinal = 1) ItemStack carried, @Local(argsOnly = true) Slot slot, @Local(argsOnly = true) ClickAction clickAction) {
+        return handled || tryFuseWithStack(carried, slot, clickAction);
     }
 
     private static boolean tryFuseWithStack(ItemStack cursorStack, Slot slot, ClickAction clickType) {

@@ -14,6 +14,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.BonemealableBlock;
 import net.minecraft.world.level.block.BonemealableFeaturePlacerBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import com.llamalad7.mixinextras.sugar.Local;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -27,10 +29,12 @@ public abstract class MossMixin extends Block implements BonemealableBlock {
         super(settings);
     }
 
-    @Override
-    public boolean isValidBonemealTarget(LevelReader world, BlockPos pos, BlockState state, BonemealSource source) {
+    /** Moss also spreads under anything soft or see-through, and under moss: vanilla's air above is one case of it. */
+    @ModifyReturnValue(method = "isValidBonemealTarget", at = @At("RETURN"))
+    private boolean playersVersus$underSoftBlocks(boolean original, @Local(argsOnly = true) LevelReader world, @Local(argsOnly = true) BlockPos pos) {
+        if (original) return true;
         BlockState stateUp = world.getBlockState(pos.above());
-        return (!stateUp.canOcclude() || stateUp.getBlock().defaultDestroyTime() < 1.0f) || stateUp.is(Blocks.MOSS_BLOCK);
+        return !stateUp.canOcclude() || stateUp.getBlock().defaultDestroyTime() < 1.0f || stateUp.is(Blocks.MOSS_BLOCK);
     }
 
     @Override

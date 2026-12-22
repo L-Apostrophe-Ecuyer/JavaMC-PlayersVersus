@@ -10,18 +10,11 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.monster.Silverfish;
 import net.minecraft.world.level.Level;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.injection.Constant;
-import org.spongepowered.asm.mixin.injection.ModifyConstant;
 
 @Mixin(Silverfish.class)
 public class SilverfishMixin extends Monster {
     protected SilverfishMixin(EntityType<? extends Monster> entityType, Level world) {
         super(entityType, world);
-    }
-
-    @ModifyConstant(method = "createAttributes", constant = @Constant(doubleValue = 8.0))
-    private static double lessHealth(double hp) {
-        return 3.0f;
     }
 
     @Override

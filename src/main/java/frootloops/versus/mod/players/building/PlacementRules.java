@@ -291,46 +291,51 @@ public final class PlacementRules {
     private static Pair<Integer, Direction> bestFacing(Direction.Axis axis, Direction placed, Block block, BlockPos pos, View view) {
         Direction clockwise = axis == Direction.Axis.X ? Direction.NORTH : Direction.EAST;
         Direction counterClockwise = clockwise.getOpposite();
-        int scoreClockwise = 0, scoreCounterClockwise = 0;
+        if (extendsRow(axis, placed, block, pos, view)) return Pair.of(50, placed);
+        int scoreClockwise = facingScore(axis, clockwise, placed, block, pos, view);
+        int scoreCounterClockwise = facingScore(axis, counterClockwise, placed, block, pos, view);
+
+        if (scoreClockwise == scoreCounterClockwise && (placed == clockwise || placed == counterClockwise)) return Pair.of(scoreClockwise, placed);
+        if (scoreCounterClockwise > scoreClockwise) return Pair.of(scoreCounterClockwise, counterClockwise);
+        if (scoreClockwise > scoreCounterClockwise) return Pair.of(scoreClockwise, clockwise);
+        return Pair.of(scoreClockwise, placed);
+    }
+
+    /** Stairs of the same kind beside it along the axis already face across it the way these were placed: they extend that row. */
+    private static boolean extendsRow(Direction.Axis axis, Direction placed, Block block, BlockPos pos, View view) {
+        if (placed.getAxis() == axis) return false;
+        for (int i = -1; i < 2; i += 2) {
+            BlockState neighbor = view.state(pos.relative(axis, i));
+            if (neighbor.is(block) && neighbor.getOptionalValue(BlockStateProperties.HORIZONTAL_FACING).orElse(null) == placed) return true;
+        }
+        return false;
+    }
+
+    /** How well facing one way across the axis fits what's around. */
+    private static int facingScore(Direction.Axis axis, Direction facingWay, Direction placed, Block block, BlockPos pos, View view) {
+        int score = 0;
 
         // The stairs beside it along the axis, facing across it: a row
         for (int i = -1; i < 2; i += 2) {
             BlockState neighbor = view.state(pos.relative(axis, i));
             Optional<Direction> facing = neighbor.getOptionalValue(BlockStateProperties.HORIZONTAL_FACING);
             boolean same = neighbor.is(block);
-            if (facing.isEmpty()) continue;
-            if (facing.get() == clockwise) {
-                if (placed == clockwise && same) return Pair.of(50, clockwise);
-                scoreClockwise += same ? 10 : 4;
-            } else if (facing.get() == counterClockwise) {
-                if (placed == counterClockwise && same) return Pair.of(50, counterClockwise);
-                scoreCounterClockwise += same ? 10 : 4;
-            } else if (!neighbor.isAir()) {
-                scoreClockwise -= same ? 3 : 1;
-                scoreCounterClockwise -= same ? 3 : 1;
-            }
+            if (facing.isEmpty() || facing.get() == facingWay.getOpposite()) continue;
+            if (facing.get() == facingWay) score += same ? 10 : 4;
+            else if (!neighbor.isAir()) score -= same ? 3 : 1;
         }
 
         // Stairs diagonally above or below facing the same way: a roof
-        if (isStairFacing(view.state(pos.relative(counterClockwise).below()), clockwise)) scoreClockwise += 3;
-        if (isStairFacing(view.state(pos.relative(clockwise).above()), clockwise)) scoreClockwise += 3;
-        if (isStairFacing(view.state(pos.relative(clockwise).below()), counterClockwise)) scoreCounterClockwise += 3;
-        if (isStairFacing(view.state(pos.relative(counterClockwise).above()), counterClockwise)) scoreCounterClockwise += 3;
+        if (isStairFacing(view.state(pos.relative(facingWay.getOpposite()).below()), facingWay)) score += 3;
+        if (isStairFacing(view.state(pos.relative(facingWay).above()), facingWay)) score += 3;
 
         // The flat side resting on a full block
-        BlockPos side = pos.relative(clockwise);
-        if (!view.state(side).isAir() && view.sturdy(side, counterClockwise)) scoreClockwise += 2;
-        side = pos.relative(counterClockwise);
-        if (!view.state(side).isAir() && view.sturdy(side, clockwise)) scoreCounterClockwise += 2;
+        BlockPos side = pos.relative(facingWay);
+        if (!view.state(side).isAir() && view.sturdy(side, facingWay.getOpposite())) score += 2;
 
         // Less likely the opposite of where the player faces, which would feel arbitrary
-        if (clockwise == placed.getOpposite()) scoreClockwise -= 1;
-        if (counterClockwise == placed.getOpposite()) scoreCounterClockwise -= 1;
-
-        if (scoreClockwise == scoreCounterClockwise && (placed == clockwise || placed == counterClockwise)) return Pair.of(scoreClockwise, placed);
-        if (scoreCounterClockwise > scoreClockwise) return Pair.of(scoreCounterClockwise, counterClockwise);
-        if (scoreClockwise > scoreCounterClockwise) return Pair.of(scoreClockwise, clockwise);
-        return Pair.of(scoreClockwise, placed);
+        if (facingWay == placed.getOpposite()) score -= 1;
+        return score;
     }
 
     private static boolean isStairFacing(BlockState state, Direction facing) {

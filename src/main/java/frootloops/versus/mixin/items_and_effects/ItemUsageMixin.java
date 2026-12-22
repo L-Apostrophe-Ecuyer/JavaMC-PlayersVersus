@@ -8,8 +8,6 @@ import net.minecraft.world.item.EnderpearlItem;
 import net.minecraft.world.item.FireChargeItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.ItemUseAnimation;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ThrowablePotionItem;
 import net.minecraft.world.item.WindChargeItem;
 import net.minecraft.world.level.Level;
@@ -21,17 +19,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(Item.class)
 public abstract class ItemUsageMixin {
-
-    @Inject(method = "getUseAnimation", at = @At("HEAD"), cancellable = true)
-    public void getUseAction(ItemStack stack, CallbackInfoReturnable<ItemUseAnimation> cir) {
-        if(cir.getReturnValue() == ItemUseAnimation.NONE && stack.is(Items.RECOVERY_COMPASS)) cir.setReturnValue(ItemUseAnimation.BOW);
-    }
-
-    /*
-    @Inject(method = "use", at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/LivingEntity;setCurrentHand(Lnet/minecraft/util/Hand;)V"), cancellable = true)
-    public void canOnlyBlockIfAttackIsCharged(PlayerEntity user, Hand hand, CallbackInfoReturnable<ActionResult> cir) {
-        if(user.getAttackCooldownProgress(0.0f) < 0.5f) cir.setReturnValue(ActionResult.PASS);
-    }*/
 
     @Inject(method = "finishUsingItem", at = @At("RETURN"), cancellable = false)
     public void dontUseOffhandItemAfterExhausted(ItemStack stack, Level world, LivingEntity user, CallbackInfoReturnable cir) {

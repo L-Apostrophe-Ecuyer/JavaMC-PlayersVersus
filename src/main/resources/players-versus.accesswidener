@@ -3,3 +3,31 @@ accessible	method	net/minecraft/world/level/biome/OverworldBiomeBuilder	addBiome
 extendable	class	net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator
 accessible	method	net/minecraft/world/level/biome/BiomeGenerationSettings	<init>	(Lnet/minecraft/core/HolderSet;Ljava/util/List;)V
 accessible	class	net/minecraft/client/gui/Hud$HeartType
+accessible	method	net/minecraft/client/gui/Hud	canRenderCrosshairForSpectator	(Lnet/minecraft/world/phys/HitResult;)Z
+accessible	field	net/minecraft/world/level/block/UntintedParticleLeavesBlock	leafParticle	Lnet/minecraft/core/particles/ParticleOptions;
+accessible	field	net/minecraft/world/inventory/ShulkerBoxMenu	container	Lnet/minecraft/world/Container;
+accessible	field	net/minecraft/client/gui/screens/recipebook/RecipeBookComponent	searchBox	Lnet/minecraft/client/gui/components/EditBox;
+accessible	field	net/minecraft/client/gui/screens/recipebook/RecipeBookComponent	recipeBookPage	Lnet/minecraft/client/gui/screens/recipebook/RecipeBookPage;
+accessible	method	net/minecraft/client/gui/screens/recipebook/RecipeBookComponent	tryPlaceRecipe	(Lnet/minecraft/client/gui/screens/recipebook/RecipeCollection;Lnet/minecraft/world/item/crafting/display/RecipeDisplayId;Z)Z
+accessible	method	net/minecraft/world/item/BlockItem	getPlacementState	(Lnet/minecraft/world/item/context/BlockPlaceContext;)Lnet/minecraft/world/level/block/state/BlockState;
+accessible	field	net/minecraft/client/renderer/LevelRenderer	levelRenderState	Lnet/minecraft/client/renderer/state/level/LevelRenderState;
+accessible	field	net/minecraft/world/entity/LivingEntity	jumping	Z
+accessible	method	net/minecraft/world/item/component/ItemContainerContents	<init>	(Ljava/util/List;)V
+accessible	method	net/minecraft/world/level/block/ShulkerBoxBlock	canOpen	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/entity/ShulkerBoxBlockEntity;)Z
+accessible	field	net/minecraft/world/entity/monster/Phantom	moveTargetPoint	Lnet/minecraft/world/phys/Vec3;
+accessible	field	net/minecraft/world/entity/animal/equine/AbstractHorse	owner	Lnet/minecraft/world/entity/EntityReference;
+accessible	field	net/minecraft/world/entity/npc/villager/AbstractVillager	offers	Lnet/minecraft/world/item/trading/MerchantOffers;
+accessible	method	net/minecraft/world/entity/animal/wolf/Wolf	setCollarColor	(Lnet/minecraft/world/item/DyeColor;)V
+accessible	field	net/minecraft/client/gui/screens/inventory/AbstractContainerScreen	leftPos	I
+accessible	field	net/minecraft/client/gui/screens/inventory/AbstractContainerScreen	topPos	I
+accessible	method	net/minecraft/client/gui/screens/inventory/AbstractContainerScreen	addItemSlotMouseAction	(Lnet/minecraft/client/gui/ItemSlotMouseAction;)V
+accessible	class	net/minecraft/world/level/biome/Climate$RTree
+accessible	class	net/minecraft/world/level/biome/Climate$RTree$Node
+accessible	class	net/minecraft/world/level/biome/Climate$RTree$SubTree
+accessible	class	net/minecraft/world/level/biome/Climate$RTree$Leaf
+accessible	field	net/minecraft/world/level/biome/Climate$ParameterList	index	Lnet/minecraft/world/level/biome/Climate$RTree;
+accessible	field	net/minecraft/world/level/biome/Climate$RTree	root	Lnet/minecraft/world/level/biome/Climate$RTree$Node;
+accessible	field	net/minecraft/world/level/biome/Climate$RTree$Node	parameterSpace	[Lnet/minecraft/world/level/biome/Climate$Parameter;
+accessible	field	net/minecraft/world/level/biome/Climate$RTree$SubTree	children	[Lnet/minecraft/world/level/biome/Climate$RTree$Node;
+accessible	field	net/minecraft/world/level/biome/Climate$RTree$Leaf	value	Ljava/lang/Object;
+accessible	class	net/minecraft/world/level/chunk/PalettedContainer$Data

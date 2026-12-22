@@ -1,9 +1,0 @@
-{
-  "type": "minecraft:smelting",
-  "ingredient": "minecraft:armadillo_scute",
-  "result": {
-    "id": "players-versus:concentrate_of_weakness"
-  },
-  "experience": 5,
-  "cookingtime": 200
-}

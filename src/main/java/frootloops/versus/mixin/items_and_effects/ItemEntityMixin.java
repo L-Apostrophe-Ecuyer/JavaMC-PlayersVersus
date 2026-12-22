@@ -24,6 +24,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Overwrite;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -59,6 +60,8 @@ public abstract class ItemEntityMixin extends Entity {
         if(playerDied) age = -12000;
     }
 
+    // Overwrite, not an injection: the rule reads the item type's components, not the stack's, so vanilla's answer cannot be kept as a base.
+    @Overwrite
     @Override
     public boolean fireImmune() {
         if(age >= 0 && age < 10) return true;

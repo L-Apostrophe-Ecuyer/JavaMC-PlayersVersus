@@ -66,9 +66,23 @@ public final class TreeRoots {
         List<BlockPos> base = new ArrayList<>();
         for (BlockPos pos : grown) if (pos.getY() == bottom && level.getBlockState(pos).getBlock() instanceof TreeBlock) base.add(pos);
         Set<BlockPos> roots = new HashSet<>();
-        // Each trunk column straight down, and the spots in it with a root above and below, where a heart could sit
         Map<BlockPos, Integer> depth = new HashMap<>();
         List<BlockPos> heartSpots = new ArrayList<>();
+        growDown(level, random, base, root, roots, depth, heartSpots);
+        growSideways(level, random, base, root, roots, depth);
+        BlockPos heart = heart(level, grown);
+        if (heart != null && !heartSpots.isEmpty() && random.nextFloat() < VersusSettings.Trees.HEART_IN_ROOTS) {
+            bury(level, heart, heartSpots.get(random.nextInt(heartSpots.size())), root, roots);
+        }
+        for (BlockPos pos : roots) {
+            BlockState state = level.getBlockState(pos);
+            if (state.getBlock() instanceof TreeBlock) level.setBlock(pos, TreeBlock.withFaces(level, pos, state, false), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        }
+    }
+
+    /** Each trunk column straight down, noting how deep, and the spots in it with a root above and below, where a heart could sit. */
+    private static void growDown(WorldGenLevel level, RandomSource random, List<BlockPos> base, BlockState root, Set<BlockPos> roots,
+                                 Map<BlockPos, Integer> depth, List<BlockPos> heartSpots) {
         for (BlockPos column : base) {
             int deep = VersusSettings.Trees.ROOT_DEPTH_MIN + random.nextInt(VersusSettings.Trees.ROOT_DEPTH_MAX - VersusSettings.Trees.ROOT_DEPTH_MIN + 1);
             int reached = 0;
@@ -76,7 +90,10 @@ public final class TreeRoots {
             depth.put(column, reached);
             for (int down = 2; down < reached; down++) heartSpots.add(column.below(down));
         }
-        // A root out sideways from a column, away from the rest of the trunk, near the top
+    }
+
+    /** A root out sideways from a column, away from the rest of the trunk, near the top. */
+    private static void growSideways(WorldGenLevel level, RandomSource random, List<BlockPos> base, BlockState root, Set<BlockPos> roots, Map<BlockPos, Integer> depth) {
         for (BlockPos column : base) {
             if (random.nextFloat() >= SIDE_ROOT_CHANCE) continue;
             List<Direction> out = new ArrayList<>();
@@ -88,14 +105,6 @@ public final class TreeRoots {
             int length = 1 + random.nextInt(2);
             BlockPos from = column.below(down);
             for (int step = 1; step <= length; step++) if (!place(level, from.relative(side, step), root, side.getAxis(), roots)) break;
-        }
-        BlockPos heart = heart(level, grown);
-        if (heart != null && !heartSpots.isEmpty() && random.nextFloat() < VersusSettings.Trees.HEART_IN_ROOTS) {
-            bury(level, heart, heartSpots.get(random.nextInt(heartSpots.size())), root, roots);
-        }
-        for (BlockPos pos : roots) {
-            BlockState state = level.getBlockState(pos);
-            if (state.getBlock() instanceof TreeBlock) level.setBlock(pos, TreeBlock.withFaces(level, pos, state, false), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
         }
     }
 

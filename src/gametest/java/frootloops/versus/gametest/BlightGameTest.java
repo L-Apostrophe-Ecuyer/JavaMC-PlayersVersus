@@ -1,15 +1,23 @@
 package frootloops.versus.gametest;
 
+import com.mojang.authlib.GameProfile;
 import frootloops.versus.VersusSettings;
 import frootloops.versus.mod.items_and_effects.blight.Blight;
 import frootloops.versus.mod.items_and_effects.blight.Undeath;
 import frootloops.versus.mod.items_and_effects.brewing.CustomStatusEffects;
 import frootloops.versus.mod.mobs.hostile.overworld.PaleVillagerEntity;
 import frootloops.versus.mod.mobs.hostile.overworld.PlayerZombieEntity;
+import io.netty.channel.embedded.EmbeddedChannel;
+import java.util.List;
+import java.util.UUID;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.AreaEffectCloud;
@@ -26,8 +34,6 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-
-import java.util.List;
 
 /**
  * Blight, the Wither's replacement: its doses stack however they're given; a Wither given is Blight instead; fully
@@ -71,8 +77,23 @@ public class BlightGameTest {
      * A player in the room, wearing a helmet, holding a sword, carrying diamonds. (The game test helper's mock player is
      * always creative, so damage can't kill it: the tests call {@code die} themselves, which is what damage does.)
      */
+    /** The helper's mock player is creative, and says so whatever its game mode is set to. */
     private static ServerPlayer equippedPlayer(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        return equipped(helper, helper.makeMockServerPlayerInLevel());
+    }
+
+    /** Joined as the helper's mock is, but a player like any other. */
+    private static ServerPlayer survivalPlayer(GameTestHelper helper) {
+        CommonListenerCookie cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "survival-player"), false);
+        ServerPlayer player = new ServerPlayer(helper.getLevel().getServer(), helper.getLevel(), cookie.gameProfile(), cookie.clientInformation());
+        Connection connection = new Connection(PacketFlow.SERVERBOUND);
+        new EmbeddedChannel(connection);
+        helper.getLevel().getServer().getPlayerList().placeNewPlayer(connection, player, cookie);
+        player.setGameMode(GameType.SURVIVAL);
+        return player;
+    }
+
+    private static ServerPlayer equipped(GameTestHelper helper, ServerPlayer player) {
         Vec3 at = helper.absoluteVec(new Vec3(3.5, 1.0, 3.5));
         player.snapTo(at.x, at.y, at.z, 0.0F, 0.0F);
         player.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
@@ -272,8 +293,9 @@ public class BlightGameTest {
     @GameTest(structure = ROOM, maxTicks = 60)
     public void aFullyBlightedPlayerIsBlightedToDeathAndRises(GameTestHelper helper) {
         floor(helper);
-        ServerPlayer player = equippedPlayer(helper);
-        player.setGameMode(GameType.SURVIVAL);
+        ServerPlayer player = equipped(helper, survivalPlayer(helper));
+        // Nothing hurts a player for three seconds after joining, unless their client says it has loaded the world
+        player.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
         player.addEffect(fullBlight(player));
         player.setHealth(VersusSettings.Blight.FULL_DAMAGE);
         tickAsAConnection(helper, player);

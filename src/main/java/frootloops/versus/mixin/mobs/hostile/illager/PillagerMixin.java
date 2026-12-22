@@ -20,6 +20,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Overwrite;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
@@ -43,6 +44,8 @@ public abstract class PillagerMixin extends AbstractIllager {
         }
     }
 
+    // Overwrite, not an injection: pillagers are armed from the mod's own table (a fifth with sword and shield), with goals to match; vanilla's is one line.
+    @Overwrite
     @Override
     public void populateDefaultEquipmentSlots(RandomSource random, DifficultyInstance localDifficulty) {
         int rand = random.nextInt(100);

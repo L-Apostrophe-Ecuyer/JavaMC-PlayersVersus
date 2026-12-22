@@ -60,36 +60,49 @@ public class SurfaceNodeEvaluator extends FlyNodeEvaluator {
 
     /** What the box at a node rests on or clings to: the floor, a wall, a ceiling, a block around an edge, or nothing. */
     private float findSurface(int x, int y, int z) {
-        int w = this.entityWidth, h = this.entityHeight, d = this.entityDepth;
-        for (int i = x; i < x + w; i++) {
-            for (int k = z; k < z + d; k++) {
-                if (this.solid(i, y - 1, k)) return FLOOR_COST;
+        if (this.anySolidAcross(x, y - 1, z)) return FLOOR_COST;
+        if (this.touchesWall(x, y, z)) return WALL_COST;
+        if (this.anySolidAcross(x, y + this.entityHeight, z)) return CEILING_COST;
+        if (this.touchesEdge(x, y, z)) return EDGE_COST;
+        return OFF_SURFACES;
+    }
+
+    /** A solid block in the layer at height {@code y} under or over the box. */
+    private boolean anySolidAcross(int x, int y, int z) {
+        for (int i = x; i < x + this.entityWidth; i++) {
+            for (int k = z; k < z + this.entityDepth; k++) {
+                if (this.solid(i, y, k)) return true;
             }
         }
+        return false;
+    }
+
+    private boolean touchesWall(int x, int y, int z) {
+        int w = this.entityWidth, h = this.entityHeight, d = this.entityDepth;
         for (int j = y; j < y + h; j++) {
             for (int k = z; k < z + d; k++) {
-                if (this.solid(x - 1, j, k) || this.solid(x + w, j, k)) return WALL_COST;
+                if (this.solid(x - 1, j, k) || this.solid(x + w, j, k)) return true;
             }
             for (int i = x; i < x + w; i++) {
-                if (this.solid(i, j, z - 1) || this.solid(i, j, z + d)) return WALL_COST;
+                if (this.solid(i, j, z - 1) || this.solid(i, j, z + d)) return true;
             }
         }
-        for (int i = x; i < x + w; i++) {
-            for (int k = z; k < z + d; k++) {
-                if (this.solid(i, y + h, k)) return CEILING_COST;
-            }
-        }
-        // Around an edge: the rims beside the floor and the ceiling, and the vertical corners.
+        return false;
+    }
+
+    /** Around an edge: the rims beside the floor and the ceiling, and the vertical corners. */
+    private boolean touchesEdge(int x, int y, int z) {
+        int w = this.entityWidth, h = this.entityHeight, d = this.entityDepth;
         for (int i = x - 1; i <= x + w; i++) {
             for (int k = z - 1; k <= z + d; k++) {
                 boolean rim = i == x - 1 || i == x + w || k == z - 1 || k == z + d;
-                if (rim && (this.solid(i, y - 1, k) || this.solid(i, y + h, k))) return EDGE_COST;
+                if (rim && (this.solid(i, y - 1, k) || this.solid(i, y + h, k))) return true;
             }
         }
         for (int j = y; j < y + h; j++) {
-            if (this.solid(x - 1, j, z - 1) || this.solid(x + w, j, z - 1) || this.solid(x - 1, j, z + d) || this.solid(x + w, j, z + d)) return EDGE_COST;
+            if (this.solid(x - 1, j, z - 1) || this.solid(x + w, j, z - 1) || this.solid(x - 1, j, z + d) || this.solid(x + w, j, z + d)) return true;
         }
-        return OFF_SURFACES;
+        return false;
     }
 
     private boolean solid(int x, int y, int z) {

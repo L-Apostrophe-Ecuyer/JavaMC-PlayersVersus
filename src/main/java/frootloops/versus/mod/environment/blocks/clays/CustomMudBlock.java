@@ -1,7 +1,6 @@
 package frootloops.versus.mod.environment.blocks.clays;
 
 import frootloops.versus.VersusMod;
-import frootloops.versus.mixin.LivingEntityAccessor;
 import frootloops.versus.mod.environment.CustomDamageSources;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -42,57 +41,64 @@ public class CustomMudBlock extends MoistBlock {
 
     @Override
     protected void entityInside(BlockState state, Level world, BlockPos pos, Entity entity, InsideBlockEffectApplier handler, boolean bl) {
-        if (!entity.isSpectator() && entity instanceof LivingEntity livingEntity && entity.getInBlockState().is(this) && !canWalkOnWetMud(entity)) {
+        if (entity.isSpectator() || !(entity instanceof LivingEntity livingEntity) || !entity.getInBlockState().is(this) || canWalkOnWetMud(entity)) return;
 
-            // When a player goes inside mud, break a fragile block that was on top:
-            double entityRelativeY = entity.getY() - Math.floor(entity.getY());
-            Block blockOnTop = world.getBlockState(pos.above()).getBlock();
-            if(entityRelativeY < 0.6) {
-                if(blockOnTop.defaultDestroyTime() < 0.2f || blockOnTop instanceof VegetationBlock) world.destroyBlock(pos.above(), true);
-            }
-
-            // When an entity has their head inside of mud, they might take some damage
-            boolean canEntityBeDamaged = shouldDamage(world, livingEntity);
-
-            // When an entity is jumping, they should be able to get out of the block, or at least stop falling:
-            if(((LivingEntityAccessor)livingEntity).isJumping())  {
-                Vec3 velocity = entity.getDeltaMovement();
-                if(entity.isInLiquid()) {
-                    entity.makeStuckInBlock(state, new Vec3(1.1, 1.0, 1.1));
-                    if(world.getGameTime() % 20L == 0) BlockSounds.play(entity, state, BlockSoundSet::stepSound, 0.5F, 0.75F);
-                }
-                else if(entityRelativeY < 0.95 || blockOnTop.defaultDestroyTime() > 0.0) {
-                    entity.setDeltaMovement(velocity.x, 0.03, velocity.z);
-                    if(world.getGameTime() % 20L == 0) BlockSounds.play(entity, state, BlockSoundSet::stepSound, 0.5F, 0.75F);
-                }
-                else if(velocity.y < 0.12){
-                    entity.setDeltaMovement(velocity.x, 0.3, velocity.z);
-                    BlockSounds.play(entity, state, BlockSoundSet::fallSound, 0.5F, 0.75F);
-                }
-            }
-            else if(entityRelativeY > 0.95 && entity.getDeltaMovement().y >= 0.0) {
-                // When still jumping dont interrupt
-            }
-
-            // Otherwise, when the entity moves, they'll get hurt:
-            else if(hasEntityMoved(entity) || entity.isDiscrete()) {
-                if(canEntityBeDamaged && world.getGameTime() % 20L == 0 && !world.isClientSide()) {
-                    entity.hurtServer((ServerLevel) world, CustomDamageSources.getMudSuffocation(world), 1); // Damage every second while moving
-                    BlockSounds.play(entity, state, BlockSoundSet::hitSound, 0.5F, 0.75F);
-                }
-                else if(world.getGameTime() % 10L == 0) BlockSounds.play(entity, state, BlockSoundSet::hitSound, 0.5F, 0.75F);
-                entity.makeStuckInBlock(state, new Vec3(0.995, 0.45, 0.995));
-                return; // To avoid dealing damage twice
-            }
-            else if(entityRelativeY < 0.95) {
-                entity.makeStuckInBlock(state, new Vec3(0.98, 0.04, 0.98));
-            }
-
-            // Suffocation damage from waiting, every 4 seconds
-            if(canEntityBeDamaged && !world.isClientSide() && world.getGameTime() % 80L == 0) {
-                entity.hurtServer((ServerLevel) world, CustomDamageSources.getMudSuffocation(world), 1);
-            }
+        // When a player goes inside mud, break a fragile block that was on top:
+        double entityRelativeY = entity.getY() - Math.floor(entity.getY());
+        Block blockOnTop = world.getBlockState(pos.above()).getBlock();
+        if(entityRelativeY < 0.6) {
+            if(blockOnTop.defaultDestroyTime() < 0.2f || blockOnTop instanceof VegetationBlock) world.destroyBlock(pos.above(), true);
         }
+
+        // When an entity has their head inside of mud, they might take some damage
+        boolean canEntityBeDamaged = shouldDamage(world, livingEntity);
+
+        // When an entity is jumping, they should be able to get out of the block, or at least stop falling:
+        if(livingEntity.jumping) climbOut(state, world, entity, entityRelativeY, blockOnTop);
+        else if(entityRelativeY > 0.95 && entity.getDeltaMovement().y >= 0.0) {
+            // When still jumping dont interrupt
+        }
+
+        // Otherwise, when the entity moves, they'll get hurt:
+        else if(hasEntityMoved(entity) || entity.isDiscrete()) {
+            wade(state, world, entity, canEntityBeDamaged);
+            return; // To avoid dealing damage twice
+        }
+        else if(entityRelativeY < 0.95) {
+            entity.makeStuckInBlock(state, new Vec3(0.98, 0.04, 0.98));
+        }
+
+        // Suffocation damage from waiting, every 4 seconds
+        if(canEntityBeDamaged && !world.isClientSide() && world.getGameTime() % 80L == 0) {
+            entity.hurtServer((ServerLevel) world, CustomDamageSources.getMudSuffocation(world), 1);
+        }
+    }
+
+    /** Jumping, an entity stops sinking, and near the top (with nothing hard above) springs out. */
+    private static void climbOut(BlockState state, Level world, Entity entity, double entityRelativeY, Block blockOnTop) {
+        Vec3 velocity = entity.getDeltaMovement();
+        if(entity.isInLiquid()) {
+            entity.makeStuckInBlock(state, new Vec3(1.1, 1.0, 1.1));
+            if(world.getGameTime() % 20L == 0) BlockSounds.play(entity, state, BlockSoundSet::stepSound, 0.5F, 0.75F);
+        }
+        else if(entityRelativeY < 0.95 || blockOnTop.defaultDestroyTime() > 0.0) {
+            entity.setDeltaMovement(velocity.x, 0.03, velocity.z);
+            if(world.getGameTime() % 20L == 0) BlockSounds.play(entity, state, BlockSoundSet::stepSound, 0.5F, 0.75F);
+        }
+        else if(velocity.y < 0.12){
+            entity.setDeltaMovement(velocity.x, 0.3, velocity.z);
+            BlockSounds.play(entity, state, BlockSoundSet::fallSound, 0.5F, 0.75F);
+        }
+    }
+
+    /** Moving through mud is slow, and hurts every second with the head in it. */
+    private static void wade(BlockState state, Level world, Entity entity, boolean canEntityBeDamaged) {
+        if(canEntityBeDamaged && world.getGameTime() % 20L == 0 && !world.isClientSide()) {
+            entity.hurtServer((ServerLevel) world, CustomDamageSources.getMudSuffocation(world), 1); // Damage every second while moving
+            BlockSounds.play(entity, state, BlockSoundSet::hitSound, 0.5F, 0.75F);
+        }
+        else if(world.getGameTime() % 10L == 0) BlockSounds.play(entity, state, BlockSoundSet::hitSound, 0.5F, 0.75F);
+        entity.makeStuckInBlock(state, new Vec3(0.995, 0.45, 0.995));
     }
 
     @Override

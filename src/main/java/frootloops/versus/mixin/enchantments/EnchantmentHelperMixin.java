@@ -22,6 +22,7 @@ import net.minecraft.world.item.enchantment.ItemEnchantments;
 @Mixin(EnchantmentHelper.class)
 public class EnchantmentHelperMixin {
 
+    // Overwrite, not an injection: the mod's own offer (the item's enchantability scales the power; what the item has can be upgraded).
     @Overwrite
     public static List<EnchantmentInstance> getAvailableEnchantmentResults(int enchPower, ItemStack stack, Stream<Holder<Enchantment>> possibleEnchantments) {
         ArrayList<EnchantmentInstance> list = Lists.newArrayList();

@@ -1,7 +1,6 @@
 package frootloops.versus.mixin.mobs.hostile.overworld;
 
 import net.minecraft.core.BlockPos;
-import frootloops.versus.mixin.mobs.passive.AbstractVillagerAccessor;
 import frootloops.versus.mod.mobs.hostile.overworld.PaleWanderingTraderEntity;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -31,6 +30,7 @@ import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Overwrite;
 import org.spongepowered.asm.mixin.Shadow;
 
 import java.util.UUID;
@@ -60,6 +60,8 @@ public abstract class ZombieVillagerMixin extends Zombie {
         return false;
     }
 
+    // Overwrite, not an injection: the cure is a golden apple alone, and more apples hasten it; vanilla's needs weakness and starts once.
+    @Overwrite
     @Override
     public InteractionResult mobInteract(Player player, InteractionHand hand) {
         ItemStack itemStack = player.getItemInHand(hand);
@@ -87,7 +89,7 @@ public abstract class ZombieVillagerMixin extends Zombie {
         info.cancel();
         MerchantOffers offers = this.tradeOffers;
         this.convertTo(EntityTypes.WANDERING_TRADER, ConversionParams.single(this, false, false), trader -> {
-            if (offers != null) ((AbstractVillagerAccessor) trader).playersVersus$setOffers(offers.copy());
+            if (offers != null) trader.offers = offers.copy();
             trader.setDespawnDelay(48000);
             trader.addEffect(new MobEffectInstance(MobEffects.NAUSEA, 200, 0));
             if (!this.isSilent()) level.playSound(null, this.getX(), this.getEyeY(), this.getZ(), SoundEvents.ZOMBIE_VILLAGER_CONVERTED, this.getSoundSource(), 1.0F, 1.0F);

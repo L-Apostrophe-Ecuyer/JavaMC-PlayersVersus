@@ -37,11 +37,36 @@ public interface MoistureConvertableBlock {
     static final int WATER_MOISTURE = MOISTURE_LVL_TO_WET + 2;
 
 
-    public abstract Block getDryVersion();
-    public abstract Block getCookedVersion();
-    public abstract boolean hasWetVersion();
+    /**
+     * The blocks a moist block turns into: dried, cooked and soaked; null where there is none. The soaked one is set
+     * once both are registered, since it names this one as its dried form.
+     */
+    final class Versions {
+        final Block dry, cooked;
+        public Block wetter;
 
-    static void scheduledTick(BlockState state, ServerLevel world, BlockPos pos, Block dryBlock, Block cookedBlock, Block wetBlock) {
+        Versions(Block dry, Block cooked) {
+            this.dry = dry;
+            this.cooked = cooked;
+        }
+    }
+
+    Versions versions();
+
+    default Block getDryVersion() {
+        return this.versions().dry;
+    }
+
+    default Block getCookedVersion() {
+        return this.versions().cooked;
+    }
+
+    default boolean hasWetVersion() {
+        return this.versions().wetter != null;
+    }
+
+    static void scheduledTick(BlockState state, ServerLevel world, BlockPos pos, Versions versions) {
+        Block dryBlock = versions.dry, cookedBlock = versions.cooked, wetBlock = versions.wetter;
         if(world.isRainingAt(pos.above())) {
             if(wetBlock != null && getMoistureAmountOf(world, pos, state) > 0) world.setBlockAndUpdate(pos, wetBlock.withPropertiesOf(state));
         }

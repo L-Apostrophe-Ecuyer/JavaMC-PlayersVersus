@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "players-versus-datagen",
+  "version": "1.0.0",
+  "name": "Players Versus data generation",
+  "description": "Writes Players Versus's formulaic data (recipes, loot, models) at build time.",
+  "license": "CC0-1.0",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-datagen": [
+      "frootloops.versus.datagen.VersusDataGenerator"
+    ]
+  },
+  "depends": {
+    "players-versus": "*",
+    "fabric-data-generation-api-v1": "*"
+  }
+}

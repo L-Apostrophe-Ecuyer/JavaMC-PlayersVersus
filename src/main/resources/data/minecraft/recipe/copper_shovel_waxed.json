@@ -1,9 +1,0 @@
-{
-  "type": "minecraft:crafting_transmute",
-  "group": "copper_equipment_waxing",
-  "input": "players-versus:copper_shovel",
-  "material": "minecraft:honeycomb",
-  "result": {
-    "id": "players-versus:copper_shovel_waxed"
-  }
-}

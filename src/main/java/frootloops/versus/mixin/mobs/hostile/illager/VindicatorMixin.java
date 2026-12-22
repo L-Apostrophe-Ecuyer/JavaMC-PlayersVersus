@@ -32,10 +32,4 @@ public abstract class VindicatorMixin extends AbstractIllager {
             this.setHealth(this.getMaxHealth());
         }
     }
-
-    /*
-    @Inject(method = "registerGoals", at = @At("HEAD"))
-    private void vindicatorsCanHeal(CallbackInfo ci) {
-        this.goalSelector.add(1, new FleeAttackerAndHealGoal<>(this, 1));
-    }*/
 }

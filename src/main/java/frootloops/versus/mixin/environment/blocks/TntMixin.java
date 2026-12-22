@@ -1,21 +1,16 @@
 package frootloops.versus.mixin.environment.blocks;
 
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityType;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import net.minecraft.world.entity.item.PrimedTnt;
-import net.minecraft.world.level.Level;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Overwrite;
+import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(PrimedTnt.class)
-public abstract class TntMixin extends Entity {
-    public TntMixin(EntityType<?> type, Level world) {
-        super(type, world);
-    }
+public abstract class TntMixin {
 
-
-    @Overwrite
-    private void explode() { // Triple the power!
-        this.level().explode(this, this.getX(), this.getY(0.0625), this.getZ(), 6.0F, Level.ExplosionInteraction.TNT);
+    /** TNT explodes with a power of 6 (vanilla's 4). */
+    @ModifyExpressionValue(method = "explode", at = @At(value = "FIELD", target = "Lnet/minecraft/world/entity/item/PrimedTnt;explosionPower:F"))
+    private float playersVersus$strongerTnt(float power) {
+        return 6.0F;
     }
 }

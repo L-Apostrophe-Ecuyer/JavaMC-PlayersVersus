@@ -104,6 +104,14 @@ public class RevampedTradeFactories {
         return PotionContents.createItemStack(Items.SPLASH_POTION, potion);
     }
 
+    /** A copy of the stack, enchanted by the provider when there is one; null away from a server. */
+    private static @Nullable ItemStack enchanted(ItemStack stack, Optional<ResourceKey<EnchantmentProvider>> provider, Entity entity, RandomSource random) {
+        if (!(entity.level() instanceof ServerLevel world)) return null;
+        ItemStack copy = stack.copy();
+        provider.ifPresent(key -> EnchantmentHelper.enchantItemFromProvider(copy, world.registryAccess(), key, world.getCurrentDifficultyAt(entity.blockPosition()), random));
+        return copy;
+    }
+
     public static class BuyItemFactory implements Factory {
         private final ItemCost stack;
         private final int maxUses;
@@ -262,12 +270,8 @@ public class RevampedTradeFactories {
         @Nullable
         @Override
         public MerchantOffer create(Entity entity, RandomSource random) {
-            ItemStack itemStack = this.processed.copy();
-            if (!(entity.level() instanceof ServerLevel world)) return null;
-            this.enchantmentProviderKey
-                    .ifPresent(
-                            key -> EnchantmentHelper.enchantItemFromProvider(itemStack, world.registryAccess(), key, world.getCurrentDifficultyAt(entity.blockPosition()), random)
-                    );
+            ItemStack itemStack = enchanted(this.processed, this.enchantmentProviderKey, entity, random);
+            if (itemStack == null) return null;
             return new MerchantOffer(
                     new ItemCost(Items.EMERALD, this.price), Optional.of(this.toBeProcessed), itemStack, 0, this.maxUses, this.experience, this.multiplier
             );
@@ -406,12 +410,8 @@ public class RevampedTradeFactories {
 
         @Override
         public MerchantOffer create(Entity entity, RandomSource random) {
-            ItemStack itemStack = this.sell.copy();
-            if (!(entity.level() instanceof ServerLevel world)) return null;
-            this.enchantmentProviderKey
-                    .ifPresent(
-                            key -> EnchantmentHelper.enchantItemFromProvider(itemStack, world.registryAccess(), key, world.getCurrentDifficultyAt(entity.blockPosition()), random)
-                    );
+            ItemStack itemStack = enchanted(this.sell, this.enchantmentProviderKey, entity, random);
+            if (itemStack == null) return null;
             return new MerchantOffer(new ItemCost(Items.EMERALD, this.price), itemStack, this.maxUses, this.experience, this.multiplier);
         }
     }

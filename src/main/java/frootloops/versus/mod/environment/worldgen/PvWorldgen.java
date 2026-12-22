@@ -19,8 +19,8 @@ import net.minecraft.world.level.levelgen.densityfunction.DensityFunctions;
  *
  * <p>Code registered here only affects the Improved world type: the aquifer applies to generators whose settings opt
  * in (see {@link #isPvGenerator}), the carvers to Improved's own generator ({@link PvChunkGenerator}); vanilla world
- * types are left alone. The terrain itself is data ({@code worldgen/density_function/overworld}), which 26.3 compiles.
- * The migration plan lives in {@code docs/worldgen-refactor-plan.md}.
+ * types are left alone. The terrain itself is data ({@code VersusTerrain} in src/datagen), which 26.3 compiles.
+ * How it fits together: ARCHITECTURE.md (the migration plan it came from is in git history).
  */
 public final class PvWorldgen {
 

@@ -26,6 +26,7 @@ import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.NetherWartBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.SlabBlock;
@@ -41,7 +42,10 @@ import net.minecraft.world.level.block.sounds.BlockSoundSets;
 
 import java.util.LinkedHashMap;
 import java.util.List;
+import net.fabricmc.fabric.api.registry.LandPathTypeRegistry;
+import net.minecraft.world.level.pathfinder.PathType;
 import java.util.Map;
+import java.util.Optional;
 
 
 public class CustomBlocks {
@@ -79,6 +83,8 @@ public class CustomBlocks {
     public static Block WILD_WHEAT;
     public static Block CLOVERS;
     public static FallenLeavesBlock FALLEN_LEAVES;
+    /** The cypress's lighter leaves, for highlights among its spruce leaves: spruce leaves in azalea leaves' colours. */
+    public static LeavesBlock CYPRESS_LEAVES;
     // What growing trees are made of (TreeBlock), one per wood, by the vanilla log each stands for
     public static final Map<Block, TreeBlock> TREE_BLOCKS = new LinkedHashMap<>();
 
@@ -94,8 +100,8 @@ public class CustomBlocks {
     public static void onInitialize() {
         BlockTagAudit.onInitialize();
 
-        SMOLDERING_TORCH = registerBlock("smoldering_torch", new SmolderingTorchBlock(ParticleTypes.SMALL_FLAME, getSettings("smoldering_torch").noCollision().instabreak().lightLevel((state) -> 12).sound(BlockSoundSets.WOOD).pushReaction(PushReaction.POPPED)));
-        SMOLDERING_WALL_TORCH = registerBlock("smoldering_wall_torch", new SmolderingWallTorchBlock(ParticleTypes.SMALL_FLAME, getSettings("smoldering_wall_torch").noCollision().instabreak().lightLevel((state) -> 12).sound(BlockSoundSets.WOOD).pushReaction(PushReaction.POPPED)));
+        SMOLDERING_TORCH = registerBlock("smoldering_torch", new TorchBlock(ParticleTypes.SMALL_FLAME, getSettings("smoldering_torch").randomTicks().noCollision().instabreak().lightLevel((state) -> 12).sound(BlockSoundSets.WOOD).pushReaction(PushReaction.POPPED)));
+        SMOLDERING_WALL_TORCH = registerBlock("smoldering_wall_torch", new WallTorchBlock(ParticleTypes.SMALL_FLAME, getSettings("smoldering_wall_torch").randomTicks().noCollision().instabreak().lightLevel((state) -> 12).sound(BlockSoundSets.WOOD).pushReaction(PushReaction.POPPED)));
         EXTINGUISHED_TORCH = registerBlock("extinguished_torch", new TorchBlock(ParticleTypes.SMOKE, getSettings("extinguished_torch").noCollision().instabreak().lightLevel((state) -> 6).sound(BlockSoundSets.WOOD).pushReaction(PushReaction.POPPED)));
         EXTINGUISHED_WALL_TORCH = registerBlock("extinguished_wall_torch", new WallTorchBlock(ParticleTypes.SMOKE, getSettings("extinguished_wall_torch").noCollision().instabreak().lightLevel((state) -> 6).sound(BlockSoundSets.WOOD).pushReaction(PushReaction.POPPED)));
 
@@ -136,12 +142,14 @@ public class CustomBlocks {
         // Clay & Grey Mud
         GRAY_CLAY = (MoistBlock) registerBlock("gray_clay", new MoistBlock(getSettings("gray_clay", Blocks.CLAY).strength(1.1f, 2.5f).friction(0.92f).speedFactor(0.98f).sound(BlockSoundSets.PACKED_MUD), null, Blocks.DYED_TERRACOTTA.cyan()));
         GRAY_MUD = (CustomMudBlock)registerBlock("gray_mud", new CustomMudBlock(getSettings("gray_mud", Blocks.DIRT).mapColor(MapColor.COLOR_GRAY).dynamicShape().isValidSpawn(Blocks::never).isViewBlocking((state, world, pos, box) -> true).forceSolidOn().isSuffocating(Blocks::never).sound(BlockSoundSets.MUD), CustomBlocks.GRAY_CLAY, Blocks.DYED_TERRACOTTA.cyan()));
-        ((MoistBlock)GRAY_CLAY).wetterVersion = GRAY_MUD;
+        GRAY_CLAY.versions().wetter = GRAY_MUD;
 
         // Brown Mud & Clay
         BROWN_CLAY = (MoistBlock)registerBlock("brown_clay", new MoistBlock(getSettings("brown_clay", Blocks.PACKED_MUD).strength(1.1f, 2.5f).friction(0.92f).sound(BlockSoundSets.PACKED_MUD), null, Blocks.DYED_TERRACOTTA.lightGray()));
         BROWN_MUD = (CustomMudBlock)registerBlock("brown_mud", new CustomMudBlock(getSettings("brown_mud", Blocks.DIRT).mapColor(MapColor.COLOR_BROWN).dynamicShape().isValidSpawn(Blocks::never).isViewBlocking((state, world, pos, box) -> true).forceSolidOn().isSuffocating(Blocks::never).sound(BlockSoundSets.MUD), CustomBlocks.BROWN_CLAY, Blocks.DYED_TERRACOTTA.lightGray()));
-        ((MoistBlock)BROWN_CLAY).wetterVersion = BROWN_MUD;
+        // Mobs path around the muds as around anything that hurts them, the block itself and beside it
+        for (Block mud : List.of(GRAY_MUD, BROWN_MUD)) LandPathTypeRegistry.register(mud, PathType.DAMAGING, PathType.DAMAGING);
+        BROWN_CLAY.versions().wetter = BROWN_MUD;
 
         BROWN_CLAY_BRICKS = (MoistBlock)registerBlock("brown_clay_bricks", new MoistBlock(getSettings("brown_clay_bricks", Blocks.MUD_BRICKS).friction(0.98f), null, TERRACOTTA_BRICKS));
         BROWN_CLAY_BRICK_SLAB = (MoistSlabBlock)registerBlock("brown_clay_brick_slab", new MoistSlabBlock(getSettings("brown_clay_brick_slab", BROWN_CLAY_BRICKS), null, TERRACOTTA_BRICK_SLAB));
@@ -151,16 +159,18 @@ public class CustomBlocks {
         BROWN_MUD_BRICK_SLAB = (MoistSlabBlock)registerBlock("brown_mud_brick_slab", new MoistSlabBlock(getSettings("brown_mud_brick_slab", BROWN_MUD_BRICKS), BROWN_CLAY_BRICK_SLAB));
         BROWN_MUD_BRICK_STAIRS = (MoistStairsBlock)registerBlock("brown_mud_brick_stairs", new MoistStairsBlock(getSettings("brown_mud_brick_stairs", BROWN_MUD_BRICKS), BROWN_MUD_BRICKS.defaultBlockState(), BROWN_CLAY_BRICK_SLAB));
         BROWN_MUD_BRICK_WALL =(MoistWallBlock)registerBlock("brown_mud_brick_wall", new MoistWallBlock(getSettings("brown_mud_brick_wall", BROWN_MUD_BRICKS), BROWN_CLAY_BRICK_WALL));
-        ((MoistBlock)BROWN_CLAY_BRICKS).wetterVersion = BROWN_MUD_BRICKS;
-        ((MoistSlabBlock)BROWN_CLAY_BRICK_SLAB).wetterVersion = BROWN_MUD_BRICK_SLAB;
-        ((MoistStairsBlock)BROWN_CLAY_BRICK_STAIRS).wetterVersion = BROWN_MUD_BRICK_STAIRS;
-        ((MoistWallBlock)BROWN_MUD_BRICK_WALL).wetterVersion = BROWN_MUD_BRICK_WALL;
+        BROWN_CLAY_BRICKS.versions().wetter = BROWN_MUD_BRICKS;
+        BROWN_CLAY_BRICK_SLAB.versions().wetter = BROWN_MUD_BRICK_SLAB;
+        BROWN_CLAY_BRICK_STAIRS.versions().wetter = BROWN_MUD_BRICK_STAIRS;
+        BROWN_MUD_BRICK_WALL.versions().wetter = BROWN_MUD_BRICK_WALL;
 
         WHEAT_GRASS = registerBlock("wheat_grass", new WheatGrassBlock(getSettings("wheat_grass", Blocks.SHORT_GRASS)));
         WILD_WHEAT = registerBlock("wild_wheat", new WheatGrassBlock(getSettings("wild_wheat", Blocks.SHORT_GRASS)));
         CLOVERS = registerBlock("clovers", new CloverBlock(getSettings("clovers", Blocks.SHORT_GRASS)));
         FALLEN_LEAVES = (FallenLeavesBlock) registerBlock("fallen_leaves", new FallenLeavesBlock(getSettings("fallen_leaves", Blocks.LEAF_LITTER).mapColor(MapColor.PLANT)));
         FlammableBlockRegistry.getDefaultInstance().add(FALLEN_LEAVES, 60, 100);
+        CYPRESS_LEAVES = (LeavesBlock) registerBlock("cypress_leaves", new LeavesBlock(Optional.empty(), getSettings("cypress_leaves", Blocks.SPRUCE_LEAVES)));
+        FlammableBlockRegistry.getDefaultInstance().add(CYPRESS_LEAVES, 30, 60); // as leaves
 
         for (Block log : List.of(Blocks.OAK_LOG, Blocks.SPRUCE_LOG, Blocks.BIRCH_LOG, Blocks.JUNGLE_LOG, Blocks.ACACIA_LOG, Blocks.CHERRY_LOG,
                 Blocks.DARK_OAK_LOG, Blocks.PALE_OAK_LOG, Blocks.MANGROVE_LOG, Blocks.POPLAR_LOG)) {

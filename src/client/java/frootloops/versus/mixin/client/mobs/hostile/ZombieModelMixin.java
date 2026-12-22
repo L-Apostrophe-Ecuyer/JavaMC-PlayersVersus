@@ -1,5 +1,6 @@
 package frootloops.versus.mixin.client.mobs.hostile;
 
+import frootloops.versus.mod.mobs.melee.MeleeAnimation;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.model.monster.zombie.ZombieModel;
@@ -25,12 +26,7 @@ public abstract class ZombieModelMixin<S extends ZombieRenderState> extends Huma
     @Inject(method = "setupAttackAnimation(Lnet/minecraft/client/renderer/entity/state/ZombieRenderState;)V", at = @At("TAIL"))
     private void setAnglesForShield(S renderState, CallbackInfo info) {
         if(renderState.pose == Pose.CROUCHING) {
-            this.poseBlockingArm(this.leftArm, false);
+            MeleeAnimation.poseShieldArm(this.leftArm, this.head);
         }
-    }
-
-    private void poseBlockingArm(ModelPart arm, boolean rightArm) {
-        arm.xRot = arm.xRot * 0.5F - 0.9424779F + Math.clamp(this.head.xRot, (float) (-Math.PI * 4.0 / 9.0), 0.43633232F);
-        arm.yRot = (rightArm ? -30.0F : 30.0F) * (float) (Math.PI / 180.0) + Math.clamp(this.head.yRot, (float) (-Math.PI / 6), (float) (Math.PI / 6));
     }
 }

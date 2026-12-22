@@ -23,7 +23,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * How a tree falls (step 2 of docs/superpowers/specs/2026-10-19-trees-design.md), worked out from the blocks alone, so
+ * How a tree falls (step 2 of the trees design, in git history), worked out from the blocks alone, so
  * the server and a client asking the same blocks agree: what a cut leaves with nothing holding it up, which way each
  * group of it goes, which leaves go with it, and how much longer the cut takes. A cut is any block going that a tree
  * needed: one of its tree blocks, or what its foot rests on (the ground under its trunk). Nothing here changes the

@@ -57,66 +57,75 @@ public class WildfireShootFireBallsGoal extends Goal {
         }
 
         LivingEntity livingEntity = this.wildfireEntity.getTarget();
-        if (livingEntity != null) {
-            boolean isPlayerVisible = this.wildfireEntity.getSensing().hasLineOfSight(livingEntity);
-            if (isPlayerVisible) this.targetNotVisibleTicks = 0;
-            else this.targetNotVisibleTicks++;
+        if (livingEntity == null) return;
+        boolean isPlayerVisible = this.wildfireEntity.getSensing().hasLineOfSight(livingEntity);
+        if (isPlayerVisible) this.targetNotVisibleTicks = 0;
+        else this.targetNotVisibleTicks++;
 
-            double squaredDistanceTo = this.wildfireEntity.distanceToSqr(livingEntity);
-            if(!wildfireEntity.isOnFire()) {
-                if(fireballCooldown <= 0) wildfireEntity.setFireActive(true);
-                else {
-                    if(!wildfireEntity.getMoveControl().hasWanted()) {
-                        if(squaredDistanceTo > 25.0 && squaredDistanceTo < 512.0) this.wildfireEntity.getMoveControl().setWantedPosition(livingEntity.getX(), livingEntity.getY(), livingEntity.getZ(), 1.0);
-                        else this.wildfireEntity.push(0.0, wildfireEntity.getDeltaMovement().y > 0.15 ? 0.0 : 0.05, 0.0);
-                    }
-                    return;
-                }
+        double squaredDistanceTo = this.wildfireEntity.distanceToSqr(livingEntity);
+        if(!wildfireEntity.isOnFire()) {
+            if(fireballCooldown <= 0) wildfireEntity.setFireActive(true);
+            else {
+                this.hoverWhileCharging(livingEntity, squaredDistanceTo);
+                return;
             }
-            else if(!wildfireEntity.getMoveControl().hasWanted() && squaredDistanceTo < 64.0) {
-                this.wildfireEntity.getMoveControl().setWantedPosition(livingEntity.getX(), livingEntity.getY(), livingEntity.getZ(), 1.0);
-            }
+        }
+        else if(!wildfireEntity.getMoveControl().hasWanted() && squaredDistanceTo < 64.0) {
+            this.wildfireEntity.getMoveControl().setWantedPosition(livingEntity.getX(), livingEntity.getY(), livingEntity.getZ(), 1.0);
+        }
 
-            if (squaredDistanceTo < this.getFollowRange() * this.getFollowRange() && isPlayerVisible) {
-                if (this.fireballCooldown <= 0) {
-                    double dx = livingEntity.getX() - this.wildfireEntity.getX();
-                    double dy = livingEntity.getY(0.5) - this.wildfireEntity.getY(0.5);
-                    double dz = livingEntity.getZ() - this.wildfireEntity.getZ();
+        if (squaredDistanceTo < this.getFollowRange() * this.getFollowRange() && isPlayerVisible) {
+            if (this.fireballCooldown <= 0) this.attack(livingEntity, squaredDistanceTo);
+            this.wildfireEntity.getLookControl().setLookAt(livingEntity, 10.0F, 10.0F);
 
-                    // If in the middle of shooting fireballs, keep at it:
-                    if(fireballsFired > 0) this.shootBigFireballAtPlayer(squaredDistanceTo, dx, dy, dz);
+        } else if (this.targetNotVisibleTicks < 5) {
+            this.wildfireEntity.getMoveControl().setWantedPosition(livingEntity.getX(), livingEntity.getY(), livingEntity.getZ(), 1.0);
+        }
 
-                    // If in the middle of a ground pound:
-                    else if(ticksGroundPound > 0) this.doGroundPound();
+        super.tick();
+    }
 
-                    // If in the middle of a ring of fire attack:
-                    else if(ticksRingOfFire > 0) this.shootSmallFireballsInSpray(dy);
+    /** Unlit, it keeps its distance: it closes in from afar, and otherwise rises. */
+    private void hoverWhileCharging(LivingEntity livingEntity, double squaredDistanceTo) {
+        if(!wildfireEntity.getMoveControl().hasWanted()) {
+            if(squaredDistanceTo > 25.0 && squaredDistanceTo < 512.0) this.wildfireEntity.getMoveControl().setWantedPosition(livingEntity.getX(), livingEntity.getY(), livingEntity.getZ(), 1.0);
+            else this.wildfireEntity.push(0.0, wildfireEntity.getDeltaMovement().y > 0.15 ? 0.0 : 0.05, 0.0);
+        }
+    }
 
-                    // Else, start a new attack:
-                    else {
-                        // Decide randomly which attack to select:
-                        int weightBigFireball = squaredDistanceTo > 512.0 ? 6 : squaredDistanceTo > 16.0 ? 2 : 0;
-                        int weightSmallFireballs = squaredDistanceTo < 25.0 ? 1 : squaredDistanceTo < 384.0 && dy * dy < 4.0 ? 5 : 0;
-                        int weightGroundPound = (squaredDistanceTo < 25.0 || (dy < 0 && dx * dx + dz * dz < 16.0))  ? 8 : 0;
-                        int random = wildfireEntity.getRandom().nextInt(weightGroundPound + weightSmallFireballs + weightBigFireball);
-                        if (random <= weightBigFireball) {
-                            this.shootBigFireballAtPlayer(squaredDistanceTo, dx, dy, dz);
-                        }
-                        else if (random - weightBigFireball <= weightSmallFireballs) {
-                            this.shootSmallFireballsInSpray(dy);
-                        }
-                        else {
-                            this.doGroundPound();
-                        }
-                    }
-                }
-                this.wildfireEntity.getLookControl().setLookAt(livingEntity, 10.0F, 10.0F);
+    /** Carries on with the attack under way, or starts one. */
+    private void attack(LivingEntity livingEntity, double squaredDistanceTo) {
+        double dx = livingEntity.getX() - this.wildfireEntity.getX();
+        double dy = livingEntity.getY(0.5) - this.wildfireEntity.getY(0.5);
+        double dz = livingEntity.getZ() - this.wildfireEntity.getZ();
 
-            } else if (this.targetNotVisibleTicks < 5) {
-                this.wildfireEntity.getMoveControl().setWantedPosition(livingEntity.getX(), livingEntity.getY(), livingEntity.getZ(), 1.0);
-            }
+        // If in the middle of shooting fireballs, keep at it:
+        if(fireballsFired > 0) this.shootBigFireballAtPlayer(squaredDistanceTo, dx, dy, dz);
 
-            super.tick();
+        // If in the middle of a ground pound:
+        else if(ticksGroundPound > 0) this.doGroundPound();
+
+        // If in the middle of a ring of fire attack:
+        else if(ticksRingOfFire > 0) this.shootSmallFireballsInSpray(dy);
+
+        // Else, start a new attack:
+        else this.startAttack(squaredDistanceTo, dx, dy, dz);
+    }
+
+    /** Chooses an attack at random, weighted by distance: big fireballs from afar, a spray on the same level, a ground pound from above or close. */
+    private void startAttack(double squaredDistanceTo, double dx, double dy, double dz) {
+        int weightBigFireball = squaredDistanceTo > 512.0 ? 6 : squaredDistanceTo > 16.0 ? 2 : 0;
+        int weightSmallFireballs = squaredDistanceTo < 25.0 ? 1 : squaredDistanceTo < 384.0 && dy * dy < 4.0 ? 5 : 0;
+        int weightGroundPound = (squaredDistanceTo < 25.0 || (dy < 0 && dx * dx + dz * dz < 16.0))  ? 8 : 0;
+        int random = wildfireEntity.getRandom().nextInt(weightGroundPound + weightSmallFireballs + weightBigFireball);
+        if (random <= weightBigFireball) {
+            this.shootBigFireballAtPlayer(squaredDistanceTo, dx, dy, dz);
+        }
+        else if (random - weightBigFireball <= weightSmallFireballs) {
+            this.shootSmallFireballsInSpray(dy);
+        }
+        else {
+            this.doGroundPound();
         }
     }
 
