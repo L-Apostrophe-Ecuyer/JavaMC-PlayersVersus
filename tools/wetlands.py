@@ -117,8 +117,11 @@ def waterlogged_leaves():
 
 
 def placed_file(name):
-    """One of this mod's placed features, as written."""
-    with open(os.path.join(DATA, MOD, "worldgen", "placed_feature", name + ".json")) as file:
+    """One of this mod's placed features, as written: here, or by the data generator (run ./gradlew runDatagen first)."""
+    path = os.path.join(DATA, MOD, "worldgen", "placed_feature", name + ".json")
+    if not os.path.exists(path):
+        path = os.path.join("build", "generated", "datagen", "data", MOD, "worldgen", "placed_feature", name + ".json")
+    with open(path) as file:
         return json.load(file)
 
 

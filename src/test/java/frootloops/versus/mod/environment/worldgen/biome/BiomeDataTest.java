@@ -1,5 +1,7 @@
 package frootloops.versus.mod.environment.worldgen.biome;
 
+import frootloops.versus.ModResources;
+
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -45,7 +47,7 @@ class BiomeDataTest {
     private static boolean placedFeatureExists(String id) {
         String[] parts = id.split(":");
         String file = parts[0] + "/worldgen/placed_feature/" + parts[1] + ".json";
-        return Files.exists(DATA.resolve(file)) || BiomeDataTest.class.getClassLoader().getResource("data/" + file) != null;
+        return Files.exists(ModResources.find("data/" + file)) || BiomeDataTest.class.getClassLoader().getResource("data/" + file) != null;
     }
 
     @Test
@@ -93,8 +95,8 @@ class BiomeDataTest {
                 assertTrue(plants.indexOf(leaves) > plants.indexOf(trees), swamp[0] + " lists " + leaves + " before its trees: " + plants);
             }
             assertTrue(placedFeatureExists(leaves), leaves + " has no placed feature");
-            JsonObject treeNoise = read(DATA.resolve("players-versus/worldgen/placed_feature/" + swamp[1] + ".json")).getAsJsonArray("placement").get(0).getAsJsonObject();
-            JsonObject leafNoise = read(DATA.resolve("players-versus/worldgen/placed_feature/" + swamp[2] + ".json")).getAsJsonArray("placement").get(0).getAsJsonObject();
+            JsonObject treeNoise = read(ModResources.find("data/players-versus/worldgen/placed_feature/" + swamp[1] + ".json")).getAsJsonArray("placement").get(0).getAsJsonObject();
+            JsonObject leafNoise = read(ModResources.find("data/players-versus/worldgen/placed_feature/" + swamp[2] + ".json")).getAsJsonArray("placement").get(0).getAsJsonObject();
             assertEquals("minecraft:noise_based_count", leafNoise.get("type").getAsString(), swamp[2] + " isn't placed by the trees' noise");
             assertEquals(treeNoise.get("noise_factor"), leafNoise.get("noise_factor"), swamp[2] + "'s noise factor isn't its trees'");
             assertEquals(treeNoise.get("noise_offset"), leafNoise.get("noise_offset"), swamp[2] + "'s noise offset isn't its trees'");

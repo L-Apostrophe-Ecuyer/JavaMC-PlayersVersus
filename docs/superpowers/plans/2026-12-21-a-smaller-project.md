@@ -205,6 +205,10 @@ vanilla's JSON.
 
 - **Task 8, the ratio.** Port the placed features (121 files) to Java and measure lines against their JSON. If it is
   worse than 1:2, report before going on: Stage 2's line target depends on it.
+  *Measured:* the 109 placed features written by hand (the other 43 are the Python tools', for Task 10) became
+  `VersusPlacedFeatures`: 4,324 lines of JSON to 441 of Java, **1:9.8** (bytes 1:2.3). Information goes the other way:
+  3.3 KB to 5.0 KB compressed, since the JSON repeats itself and the Java names its builders. The server's decoded
+  world registries are the same, 9,594 files.
 - **Task 9: P2,** registry by registry: the parity test each time.
 - **Task 10: B.** Port the 10 Python generators into providers; parity with their outputs; Python leaves the build
   and CI.

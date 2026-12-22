@@ -2,6 +2,8 @@ package frootloops.versus.datagen;
 
 import net.fabricmc.fabric.api.datagen.v1.DataGeneratorEntrypoint;
 import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator;
+import net.minecraft.core.RegistrySetBuilder;
+import net.minecraft.core.registries.Registries;
 
 /** The mod's data written by code, at build time (into build/generated/datagen, part of the jar). */
 public class VersusDataGenerator implements DataGeneratorEntrypoint {
@@ -11,5 +13,11 @@ public class VersusDataGenerator implements DataGeneratorEntrypoint {
         pack.addProvider(VersusRecipes::new);
         pack.addProvider(VersusBlockLoot::new);
         pack.addProvider(VersusModels::new);
+        pack.addProvider(VersusPlacedFeatures::new);
+    }
+
+    @Override
+    public void buildRegistry(RegistrySetBuilder registries) {
+        registries.add(Registries.FEATURE, VersusPlacedFeatures::modFeatures);
     }
 }
