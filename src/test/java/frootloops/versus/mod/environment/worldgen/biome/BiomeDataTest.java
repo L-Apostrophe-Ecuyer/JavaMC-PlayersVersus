@@ -103,12 +103,12 @@ class BiomeDataTest {
         }
         // Every leaf block of the clumps is waterlogged (it holds the pool's water) and persistent (it would decay away from logs)
         for (String wood : List.of("", "spruce_", "birch_")) {
-            JsonObject block = read(DATA.resolve("players-versus/worldgen/feature/waterlogged_" + wood + "leaves.json")).getAsJsonObject("to_place");
+            JsonObject block = read(ModResources.find("data/players-versus/worldgen/feature/waterlogged_" + wood + "leaves.json")).getAsJsonObject("to_place");
             assertEquals("minecraft:" + (wood.isEmpty() ? "oak_" : wood) + "leaves", block.get("id").getAsString());
             assertEquals("true", block.getAsJsonObject("properties").get("waterlogged").getAsString(), wood + "leaves aren't waterlogged");
             assertEquals("true", block.getAsJsonObject("properties").get("persistent").getAsString(), wood + "leaves aren't persistent");
         }
-        String cold = Files.readString(DATA.resolve("players-versus/worldgen/feature/waterlogged_leaves_cold.json"));
+        String cold = Files.readString(ModResources.find("data/players-versus/worldgen/feature/waterlogged_leaves_cold.json"));
         assertTrue(cold.contains("players-versus:waterlogged_spruce_leaves") && cold.contains("players-versus:waterlogged_birch_leaves"), "the cold swamp's leaves: " + cold);
     }
 
@@ -132,7 +132,7 @@ class BiomeDataTest {
      */
     @Test
     void theTuscanGroveGrowsCypressesAndHasFieldsOfFlowersAndDryGrass() throws IOException {
-        JsonObject cypress = read(DATA.resolve("players-versus/worldgen/feature/cypress.json"));
+        JsonObject cypress = read(ModResources.find("data/players-versus/worldgen/feature/cypress.json"));
         assertEquals("minecraft:tree", cypress.get("type").getAsString());
         assertEquals("minecraft:spruce_leaves", cypress.getAsJsonObject("foliage_provider").get("id").getAsString());
         assertEquals("minecraft:spruce_log", cypress.getAsJsonObject("trunk_provider").get("id").getAsString());
@@ -140,7 +140,7 @@ class BiomeDataTest {
         JsonObject trunk = cypress.getAsJsonObject("trunk_placer");
         assertTrue(trunk.get("base_height").getAsInt() >= 10, "a cypress is taller than an oak");
         assertTrue(placedFeatureExists("players-versus:cypress_checked"), "players-versus:cypress_checked is no placed feature");
-        assertTrue(Files.readString(DATA.resolve("players-versus/worldgen/feature/trees_tuscan_grove.json")).contains("players-versus:cypress_checked"),
+        assertTrue(Files.readString(ModResources.find("data/players-versus/worldgen/feature/trees_tuscan_grove.json")).contains("players-versus:cypress_checked"),
                 "the Tuscan grove doesn't grow cypresses");
 
         JsonObject grove = read(DATA.resolve("players-versus/worldgen/biome/tuscan_grove.json"));
@@ -183,9 +183,9 @@ class BiomeDataTest {
         assertTrue(atZeroNoise >= 0.75 * flat, "the warm dark forest tries " + atZeroNoise + " times a chunk at zero noise; the dark forest's flat " + flat);
 
         double theirs = chanceOf(vanilla("minecraft/worldgen/feature/dark_forest_vegetation.json"), "huge_");
-        double ours = chanceOf(read(DATA.resolve("players-versus/worldgen/feature/trees_warm_dark_forest.json")), "huge_");
+        double ours = chanceOf(read(ModResources.find("data/players-versus/worldgen/feature/trees_warm_dark_forest.json")), "huge_");
         assertTrue(ours >= theirs * 0.25 && ours <= theirs * 0.5, "a try plants a giant mushroom " + ours + " of the time; the dark forest's " + theirs + ", a third is asked");
-        assertTrue(chanceOf(read(DATA.resolve("players-versus/worldgen/feature/trees_warm_dark_forest.json")), "huge_red") > 0, "no giant red mushrooms");
+        assertTrue(chanceOf(read(ModResources.find("data/players-versus/worldgen/feature/trees_warm_dark_forest.json")), "huge_red") > 0, "no giant red mushrooms");
     }
 
     /**
@@ -231,12 +231,12 @@ class BiomeDataTest {
         }
         assertTrue(tagged("minecraft/tags/worldgen/biome/has_structure/swamp_hut.json", "pale_swamp"), "the pale swamp has no swamp huts");
 
-        JsonObject greatOak = read(DATA.resolve("players-versus/worldgen/feature/great_oak.json"));
+        JsonObject greatOak = read(ModResources.find("data/players-versus/worldgen/feature/great_oak.json"));
         assertEquals("minecraft:tree", greatOak.get("type").getAsString());
         assertEquals("minecraft:oak_log", greatOak.getAsJsonObject("trunk_provider").get("id").getAsString());
         assertTrue(greatOak.getAsJsonObject("trunk_placer").get("base_height").getAsInt() >= 9, "a great oak is taller than a fancy oak");
         assertTrue(placedFeatureExists("players-versus:great_oak_checked"), "players-versus:great_oak_checked is no placed feature");
-        assertTrue(Files.readString(DATA.resolve("players-versus/worldgen/feature/trees_old_oak_forest.json")).contains("players-versus:great_oak_checked"),
+        assertTrue(Files.readString(ModResources.find("data/players-versus/worldgen/feature/trees_old_oak_forest.json")).contains("players-versus:great_oak_checked"),
                 "the old oak forest doesn't grow great oaks");
     }
 
@@ -402,7 +402,7 @@ class BiomeDataTest {
                 "the dark taiga forest's ferns and berries: " + modVegetation("dark_taiga_forest"));
         for (String trees : List.of("dark_birch_forest_vegetation", "dark_taiga_forest_vegetation", "birch_taiga_vegetation", "dappled_taiga_vegetation",
                 "sparse_dappled_vegetation")) {
-            assertTrue(Files.readString(DATA.resolve("players-versus/worldgen/feature/" + trees + ".json")).contains("\"minecraft:fallen_"), "no fallen logs among " + trees);
+            assertTrue(Files.readString(ModResources.find("data/players-versus/worldgen/feature/" + trees + ".json")).contains("\"minecraft:fallen_"), "no fallen logs among " + trees);
         }
         assertFalse(modVegetation("cold_plains").contains("minecraft:patch_grass_badlands"), "the badlands' dry grass in the cold plains");
         assertTrue(modVegetation("cold_plains").contains("minecraft:patch_grass_taiga_2"), "no grass and ferns in the cold plains");
@@ -421,7 +421,7 @@ class BiomeDataTest {
     /** The mangrove marsh's jungle bushes stand on dry land; its mangroves may stand in water. */
     @Test
     void theMangroveMarshsBushesStandOnLand() throws IOException {
-        JsonObject trees = read(DATA.resolve("players-versus/worldgen/feature/trees_mangrove_marsh.json"));
+        JsonObject trees = read(ModResources.find("data/players-versus/worldgen/feature/trees_mangrove_marsh.json"));
         JsonElement bush = trees.get("default");
         assertTrue(bush.isJsonObject() && bush.getAsJsonObject().get("feature").getAsString().equals("minecraft:jungle_bush"), "the marsh's default tree is a jungle bush: " + bush);
         String placement = bush.getAsJsonObject().getAsJsonArray("placement").toString();

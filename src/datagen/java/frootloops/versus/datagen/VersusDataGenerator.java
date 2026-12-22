@@ -13,6 +13,7 @@ public class VersusDataGenerator implements DataGeneratorEntrypoint {
         pack.addProvider(VersusRecipes::new);
         pack.addProvider(VersusBlockLoot::new);
         pack.addProvider(VersusModels::new);
+        pack.addProvider(VersusFeatures::new);
         pack.addProvider(VersusPlacedFeatures::new);
         pack.addProvider(VersusEnchantments::new);
         VersusLoot.addTo(pack);
@@ -20,7 +21,8 @@ public class VersusDataGenerator implements DataGeneratorEntrypoint {
 
     @Override
     public void buildRegistry(RegistrySetBuilder registries) {
-        registries.add(Registries.FEATURE, VersusPlacedFeatures::modFeatures);
+        registries.add(Registries.FEATURE, VersusFeatures::bootstrap);
+        registries.add(Registries.PLACED_FEATURE, VersusPlacedFeatures::bootstrap);
         registries.add(Registries.ENCHANTMENT, VersusEnchantments::bootstrap);
     }
 }
