@@ -48,7 +48,7 @@ only when data loads): anything needing an `ItemStack` is a game test. A new gam
 
 | System | Where | Data |
 |---|---|---|
-| Combat (reach, charge, crits, hold to attack, aim) | `mod/Combat`, `mixin/players`, `mixin/client/players/attacking` | |
+| Combat (reach, charge, crits, hold to attack, aim) | `mod/Combat`, `mixin/players`, `mixin/client/players/attacking`, client `Crosshair` | |
 | Mob melee you can read and dodge (wind-up, strike, brows) | `mod/mobs/melee` (`MobMelee`, `MeleeState`, `MobMeleePayload`), client `MeleeAnimation` | |
 | Food and regeneration | `mixin/players/HungerManagerMixin`, `VanillaItems` (food values) | |
 | Placing blocks (turned to match, strokes, quick undo, preview) | `mod/players/building` (`PlacementRules`, `RecentPlacements`), client `ClientPlacement`, `PlacementPreview` | |
@@ -56,6 +56,7 @@ only when data loads): anything needing an `ItemStack` is a game test. A new gam
 | Inventory sorting, dumping, hotbar refill and cycling | `mod/items_and_effects/inventory/sorting` (`InventorySorter`, lists, groups, `MovePlanner`), client `InventorySorting`, `ContainerDumping`, `HotbarRefill` | |
 | Recipe book (collections, popups, ordering) | `mod/items_and_effects/recipes`, client `inventory/recipe_book` | |
 | Recipes changed by rule as they load | `RecipeRules` (and the vanilla recipe overrides) | `data/*/recipe` |
+| What using an item does (throwing, rockets, wetting earth, relighting torches) | `ItemUses`, `mixin/items_and_effects/throwing` | |
 | Bundles (5 by 4) and shulker boxes (tooltip grid, clicks, the peek) | `mod/items_and_effects/containers`, client `ContainersClient`, `ShulkerPeek` | |
 | Items replaced by the mod's (copper gear that oxidises, ladder, clays and muds, concentrates, recovery compass) and vanilla items' properties | `VanillaItems`, `CustomEquipment`, `CustomBlockItems`, `RegisteringCustomItems` | |
 | Brewing (nether wart only, concentrates, biles, the new effects) | `mod/items_and_effects/brewing` (`BrewingSystem`, `CustomPotions`, effects) | |
