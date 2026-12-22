@@ -35,6 +35,44 @@ ported.
   in Ogg Vorbis, which no lossless tool shrinks. Data generation does not help here: Java is shorter than pretty-printed
   JSON in lines, not in bytes.
 
+### Stage 1, measured
+
+At `d176b41b` (2026-12-22), against the baseline `863725ae`, with `tools/size-report.py` and the jars:
+
+| Measure | Baseline | Stage 1 estimate | Stage 1 measured |
+|---|---|---|---|
+| Text lines | 187,529 | ~142,500 | **144,296 (-23%)** |
+| Files | 4,066 | ~2,620 | **2,487 (-39%)** |
+| Mixins | 200 | 172 | **176** (13 accessors to 0) |
+| Methods replacing vanilla's whole | 67: 33 `@Overwrite`s and 34 unmarked (same name and descriptor) | ≤5 | **31**, each marked with why; 0 unmarked |
+| Functions over complexity 25 | 32 | | **3**, all in the worldgen benchmark |
+| Text information | 907 KB | ~645 KB | **670 KB (-26%)** |
+| Repository bytes | 34.8 MB | ~21.6 MB | **21.8 MB (-38%)** |
+| Shipped jar | 20.8 MB | ~17.6 MB | **17.9 MB (-14%)** |
+
+The overwrites stay above the estimate because the estimate took them all for copied vanilla. 11 of the marked ones
+and 20 of the unmarked are the mod's own algorithms (the melee swing, warden anger, the enchanting offers, spawn
+rules, leaf decay, ...): an injection there would hold the whole method all the same.
+
+Parity, the whole stage at once:
+- **The jar:** 3,965 entries to 3,627. Of the 3,618 in both, 3,173 are the same bytes, parsed JSON or decoded pixels.
+  325 JSON files are written differently by data generation (`count: 1` left out, ids with their namespace). The
+  server loads the same 6,686 recipes, advancements and loot tables from them, compared through their codecs, apart
+  from a ruled change: 59 block loot tables draw from their own random sequence, as vanilla's do (the same odds).
+  118 classes changed, which is the code that changed. 347 entries were removed (the unused folder, the unreferenced
+  assets, the biome copies, dead classes, accessors, vanilla's own files). 9 classes and one model template were added.
+- **Tests:** unit 392 to 390, game 202 to 205. The mangrove swamp's foliage test moved to the game tests, with the
+  biome now changed in code; the recipe-category test went, since the generator now fails the build on a wrong
+  category. Two game tests pin the Fabric hooks. The base's known failures are the only failures.
+- **Worldgen:** the terrain hash is identical in every run.
+- **The client:** the same atlas sizes. The same warnings, apart from five that say Minecraft's online services are
+  unreachable from this machine.
+- **Performance:** the machine changed between the baseline and now (the baseline's own runs got 15% slower), so
+  the baseline commit and Stage 1 were benchmarked alternately, 6 runs each, on the same machine. Median worldgen
+  time per status, baseline to Stage 1: noise biomes -0.1%, biomes +0.6%, terrain +0.5%, features +1.8%, full -1.5%,
+  total +0.3%, all within the runs' own spread (about ±3%). The server's time to "Done": 4.12 s to 4.09 s. The game
+  tests, alternately, twice each: 41.7 s and 41.7 s, then 41.8 s and 40.1 s with three more tests.
+
 ## Why not further: the proofs
 
 Each proof is given two measured facts: the files named are used by a feature, and they are kept losslessly.
