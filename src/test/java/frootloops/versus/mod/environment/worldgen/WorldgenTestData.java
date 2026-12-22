@@ -3,10 +3,10 @@ package frootloops.versus.mod.environment.worldgen;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
+import frootloops.versus.ModResources;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.Executor;
@@ -27,13 +27,12 @@ import net.minecraft.world.level.levelgen.densityfunction.DensityFunction;
 import net.minecraft.world.level.levelgen.RandomState;
 
 /**
- * Vanilla's data pack plus this mod's data (read from {@code src/main/resources}), loaded into the noise and density
+ * Vanilla's data pack plus this mod's terrain (written by the build, from {@code src/datagen}), loaded into the noise and density
  * function registries by the game's own loader, so a test can build this mod's noise router the way a world does and
  * sample it with the game's own evaluation ({@link RandomState#sampleBlockValueUncached}).
  */
 public final class WorldgenTestData {
 
-    public static final Path MOD_RESOURCES = Path.of("src/main/resources");
     private static final List<ResourceKey<? extends Registry<?>>> LOADED = List.of(Registries.NOISE, Registries.DENSITY_FUNCTION);
 
     private static RegistryAccess.Frozen registries;
@@ -47,7 +46,7 @@ public final class WorldgenTestData {
         if (registries == null) {
             TestGame.start();
             PackResources vanilla = ServerPacksSource.createVanillaPackSource().fullResources();
-            PackResources mod = new PathPackResources(vanilla.location(), MOD_RESOURCES);
+            PackResources mod = new PathPackResources(vanilla.location(), ModResources.GENERATED);
             try (MultiPackResourceManager resources = new MultiPackResourceManager(PackType.SERVER_DATA, List.of(vanilla, mod))) {
                 Executor sameThread = Runnable::run;
                 registries = RegistryDataLoader.load(resources, List.of(),
@@ -80,7 +79,7 @@ public final class WorldgenTestData {
 
     public static String read(String resource) {
         try {
-            return Files.readString(MOD_RESOURCES.resolve(resource));
+            return Files.readString(ModResources.find(resource));
         } catch (IOException exception) {
             throw new UncheckedIOException(exception);
         }

@@ -7,6 +7,12 @@ import net.minecraft.core.registries.Registries;
 
 /** The mod's data written by code, at build time (into build/generated/datagen, part of the jar). */
 public class VersusDataGenerator implements DataGeneratorEntrypoint {
+    /** The mod the data is for, not this source set's own: whose entries VersusTerrain writes. */
+    @Override
+    public String getEffectiveModId() {
+        return "players-versus";
+    }
+
     @Override
     public void onInitializeDataGenerator(FabricDataGenerator generator) {
         FabricDataGenerator.Pack pack = generator.createPack();
@@ -17,6 +23,7 @@ public class VersusDataGenerator implements DataGeneratorEntrypoint {
         pack.addProvider(VersusPlacedFeatures::new);
         pack.addProvider(VersusEnchantments::new);
         pack.addProvider(VersusStructures::new);
+        pack.addProvider(VersusTerrain::new);
         VersusLoot.addTo(pack);
     }
 
@@ -29,5 +36,10 @@ public class VersusDataGenerator implements DataGeneratorEntrypoint {
         registries.add(Registries.TEMPLATE_POOL, VersusStructures::pools);
         registries.add(Registries.STRUCTURE, VersusStructures::structures);
         registries.add(Registries.BIOME, VersusStructures::biomes);
+        registries.add(Registries.NOISE, VersusTerrain::noises);
+        registries.add(Registries.DENSITY_FUNCTION, VersusTerrain::functions);
+        registries.add(Registries.MATERIAL_RULE, VersusMaterialRules::bootstrap);
+        registries.add(Registries.NOISE_SETTINGS, VersusTerrain::noiseSettings);
+        registries.add(Registries.CARVER, VersusTerrain::carvers);
     }
 }

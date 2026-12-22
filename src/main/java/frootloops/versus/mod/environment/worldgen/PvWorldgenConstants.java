@@ -5,8 +5,8 @@ package frootloops.versus.mod.environment.worldgen;
  *
  * <p>Keep every value that the aquifer, the density functions and the surface rules must agree on here, so a
  * change in one place can't silently break another. The aquifer's formulas are Java ({@code aquifer/AquiferFormulas},
- * {@code aquifer/PvAquiferRules}); the terrain's density functions are data, which {@code tools/port-26.3/pv_density.py}
- * writes with the values here (the corridors' and the high river's), so change them here and run it.
+ * {@code aquifer/PvAquiferRules}); the terrain's density functions are data, which the build writes with the values here
+ * ({@code VersusTerrain}, in src/datagen).
  */
 public final class PvWorldgenConstants {
 

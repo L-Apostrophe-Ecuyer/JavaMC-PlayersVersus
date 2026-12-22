@@ -101,14 +101,17 @@ only when data loads): anything needing an `ItemStack` is a game test. A new gam
   tree blocks' and cypress leaves', written by `tools/`). Also the assets that only fill in a template, in
   `VersusModels`: block states, models and item definitions, a loop for each family (biles, cobblestone looks,
   terracotta, concentrates, copper tools and trims) and one line for each of the rest. The irregular ones (multipart
-  and per-property block states, models with their own elements, items that switch model) stay in `assets/`. The build
+  and per-property block states, models with their own elements, items that switch model) stay in `assets/`. And the
+  worldgen: features and where they are placed (`VersusFeatures`, `VersusPlacedFeatures`), structures and their pieces
+  (`VersusStructures`), the terrain's noises, density functions, carvers and noise settings (`VersusTerrain`) and what
+  the ground is made of (`VersusMaterialRules`); the enchantments; the other loot tables (`VersusLoot`). The build
   runs it (`runDatagen`, skipped when nothing changed) into `build/generated/datagen`, a resource set of its own
   (`generated`) that the jar and every run include; none of it is committed.
 - Some data is written by generators in `tools/`. Each is run from the repository root, most with vanilla's extracted
   data as an argument, and each rewrites its outputs identically when nothing changed:
   - `transition-biomes.py`, `wetlands.py`, `refine-biomes.py`: the transition, wetland and refined biomes and their
     features, from their parents and `animals.py`'s table;
-  - `rocks.py`, `terrain.py`: rock features and formations, the terrain's density functions;
+  - `rocks.py`: rock features and formations;
   - `tree-blocks.py`, `cypress.py`, `lemons.py`: tree blocks, the cypress, the lemon;
   - `post-effects.py`: the Blight's screen effects;
   - `tagfiles.py`: the rules every tag file keeps (no entry twice, none a nested tag holds). `TagAuditTest` checks

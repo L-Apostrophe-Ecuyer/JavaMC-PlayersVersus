@@ -7,7 +7,9 @@ import java.util.List;
 /** The mod's resources as the jar has them: the committed ones, and the ones the build writes (src/datagen). */
 public final class ModResources {
 
-    private static final List<Path> ROOTS = List.of(Path.of("src/main/resources"), Path.of("build/generated/datagen"));
+    /** What the build writes from src/datagen. */
+    public static final Path GENERATED = Path.of("build/generated/datagen");
+    private static final List<Path> ROOTS = List.of(Path.of("src/main/resources"), GENERATED);
 
     private ModResources() {
     }

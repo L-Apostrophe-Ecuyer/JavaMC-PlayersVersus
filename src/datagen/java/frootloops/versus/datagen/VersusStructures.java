@@ -116,10 +116,13 @@ public class VersusStructures extends FabricDynamicRegistryProvider {
         new Structures(context.lookup(Registries.BIOME), context.lookup(Registries.TEMPLATE_POOL), context::register).own();
     }
 
-    /** A biome tools/ still writes in JSON, named by a structure here: a stand-in the pack never gets. */
+    /** Biomes still written in JSON, named by a structure or the ground's materials: stand-ins the pack never gets. */
     static void biomes(BootstrapContext<Biome> context) {
-        context.register(ResourceKey.create(Registries.BIOME, id("pv:cold_taiga")), new Biome.BiomeBuilder().temperature(0).downfall(0)
-                .specialEffects(new BiomeSpecialEffects.Builder().waterColor(0).build()).generationSettings(BiomeGenerationSettings.EMPTY).build());
+        for (String biome : List.of("pv:cold_taiga", "pv:caves/regular_cave", "pv:caves/deep_caves")) {
+            context.register(ResourceKey.create(Registries.BIOME, id(biome)), new Biome.BiomeBuilder().temperature(0).downfall(0)
+                    .specialEffects(new BiomeSpecialEffects.Builder().waterColor(0).build())
+                    .generationSettings(BiomeGenerationSettings.EMPTY).build());
+        }
     }
 
     @Override

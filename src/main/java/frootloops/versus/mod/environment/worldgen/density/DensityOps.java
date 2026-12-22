@@ -17,7 +17,7 @@ public final class DensityOps {
     /**
      * 1.21.10's {@code minecraft:y} at a block: a {@code y_clamped_gradient} from -4064 to 4062, which rounds a few
      * heights (y 32 among them) to just below the integer. The aquifer's bands test this value. (26.3's is exact; the
-     * terrain's bands in the data are written to hold the same heights, {@code tools/port-26.3/pv_density.py}.)
+     * terrain's bands in the data hold the same heights, {@code VersusTerrain}.)
      */
     public static double yValue(int y) {
         return Mth.clampedMap((double) y, -4064.0, 4062.0, -4064.0, 4062.0);
