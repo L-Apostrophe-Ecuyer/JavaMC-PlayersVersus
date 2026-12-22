@@ -41,6 +41,8 @@ only when data loads): anything needing an `ItemStack` is a game test. A new gam
   that is not listed does nothing. Reach private members through `players-versus.accesswidener`, not accessor mixins.
   Prefer a Fabric API event, then a targeted injection, to an `@Overwrite`: an overwrite silently drops whatever a new
   version of the game changes in the method.
+- What a renderer or model draws a mob by goes on its render state under a Fabric `RenderStateDataKey` (`MobRenderData`
+  notes them all), not in a field a mixin adds.
 
 ## The systems
 

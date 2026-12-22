@@ -3,6 +3,7 @@ package frootloops.versus.mod.mobs.melee;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -34,6 +35,9 @@ public final class MeleeAnimation {
     /** A miss's lunge at its fullest: the body tips forward as far as this much of a crouch, the head tilts down. */
     static final float LUNGE_CROUCH = 0.7F, LUNGE_HEAD = 0.35F;
 
+    /** How a mob's swing looks, noted on its render state when it is swinging or angry. */
+    private static final RenderStateDataKey<MeleeState.Look> LOOK = RenderStateDataKey.create(() -> "players-versus:melee_look");
+
     private MeleeAnimation() {
     }
 
@@ -50,11 +54,11 @@ public final class MeleeAnimation {
     /** Fills a render state with how the mob's swing looks this frame. */
     public static void extract(LivingEntity entity, LivingEntityRenderState state, float partialTick) {
         MeleeState melee = entity instanceof Mob mob ? MeleeState.peek(mob) : null;
-        ((MeleeRenderState) state).playersVersus$setMeleeLook(melee == null ? MeleeState.Look.NONE : melee.look(entity.tickCount + partialTick));
+        if (melee != null) state.setData(LOOK, melee.look(entity.tickCount + partialTick));
     }
 
     public static MeleeState.Look look(LivingEntityRenderState state) {
-        return ((MeleeRenderState) state).playersVersus$meleeLook();
+        return state.getDataOrDefault(LOOK, MeleeState.Look.NONE);
     }
 
     /** A mob crouching behind its shield holds its left arm up across its body, following its head. */

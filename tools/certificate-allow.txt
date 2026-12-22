@@ -1,6 +1,5 @@
 # What tools/certificate.py finds that stays, each under why. An entry is `check: finding`; * and ? match any text.
 # The list only shrinks: an entry that no longer matches anything fails the check until it is removed.
-# Stage 2 of docs/superpowers/plans/2026-12-21-a-smaller-project.md removes the entries marked "Stage 2".
 
 # --- unreferenced ---
 
@@ -55,13 +54,17 @@ events: frootloops/versus/mixin/items_and_effects/blight/ServerPlayerBlightedDea
 events: frootloops/versus/mixin/items_and_effects/recipes/RecipeFileMixin hooks RegistryLoadTask$PendingRegistration.loadFromResource, as Fabric API's * does
 events: frootloops/versus/mixin/players/PlayerEntityMixin hooks Player.attack, as Fabric API's * does
 
-# Stage 2 (Q2): each to check against its event's exact point in vanilla's code (mob effect events for the blight's
-# rules, death events, sleep events, the render state and keybinding hooks, the recipe manager)
-events: frootloops/versus/mixin/LivingEntityMixin hooks LivingEntity.onEffectsRemoved, as Fabric API's * does
+# Stay mixins, each checked against its event's exact point in vanilla's code. The blight: ALLOW_ADD asks only the
+# server, where the client also asks what a concentrate can do to a mob; BEFORE_ADD can't change the effect (a Wither to
+# Blight, a dose stacked); ALLOW_DEATH comes before the totem and the death's sound; ticks and absorption have no event.
 events: frootloops/versus/mixin/items_and_effects/blight/LivingEntityBlightMixin hooks LivingEntity.*, as Fabric API's * does
+# The sleep events are each player's; none is about the night as a whole
 events: frootloops/versus/mixin/environment/sleeping/ServerSleepingMixin hooks ServerLevel.tick, as Fabric API's * does
-events: frootloops/versus/mixin/client/mobs/hostile/LivingEntityRenderer*Mixin hooks LivingEntityRenderer.extractRenderState, as Fabric API's * does
+# No event as a mob's render state is filled; what is noted on it goes by Fabric's RenderStateDataKey (MobRenderData)
+events: frootloops/versus/mixin/client/mobs/LivingEntityRendererMixin hooks LivingEntityRenderer.extractRenderState, as Fabric API's * does
+# The client tick's start comes before vanilla works out what the crosshair is on, which the placement needs
 events: frootloops/versus/mixin/client/players/MinecraftClientMixin hooks Minecraft.handleKeybinds, as Fabric API's * does
+# No event to swap recipes as the recipe manager indexes them
 events: frootloops/versus/mixin/items_and_effects/brewing/RecipeManagerMixin hooks RecipeManager.<init>, as Fabric API's * does
 
 # --- clones ---

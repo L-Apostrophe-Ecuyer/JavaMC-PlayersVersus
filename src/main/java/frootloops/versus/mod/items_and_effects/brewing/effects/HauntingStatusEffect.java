@@ -71,7 +71,12 @@ public class HauntingStatusEffect extends MobEffect  {
         removeEffect(entity);
     }
 
-    public static void removeEffect(LivingEntity entity) {
+    @Override
+    public void onEffectRemoved(MobEffectInstance effect, LivingEntity entity) {
+        removeEffect(entity);
+    }
+
+    private static void removeEffect(LivingEntity entity) {
         if(entity.isAlwaysTicking()) {
             if(entity instanceof ServerPlayer player) player.setGameMode(GameType.SURVIVAL);
             entity.forceAddEffect(new MobEffectInstance(MobEffects.BLINDNESS, 20, 4), null);
