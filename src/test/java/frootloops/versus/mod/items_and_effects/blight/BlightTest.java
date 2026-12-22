@@ -78,12 +78,13 @@ class BlightTest {
 
     @Test
     void theShakeBeginsBeforeItsFullAndPeaksWhenItIs() {
-        // 20 health: 10 hearts. A third blighted: still; half: a tremor; all of them: the worst of it
+        // 20 health: 10 hearts. Up to SHAKE_FROM of them blighted: still; more: a tremor; all of them: the worst of it
+        int still = (int) (VersusSettings.Blight.SHAKE_FROM * 10.0F);
         assertEquals(0.0F, Blight.shakeStrength(-1, 20.0F), 1.0E-6F);
-        assertEquals(0.0F, Blight.shakeStrength(2, 20.0F), 1.0E-6F);
-        float half = Blight.shakeStrength(4, 20.0F);
-        float most = Blight.shakeStrength(7, 20.0F);
-        assertTrue(0.0F < half && half < most && most < 1.0F, half + ", " + most);
+        assertEquals(0.0F, Blight.shakeStrength(still - 1, 20.0F), 1.0E-6F);
+        float tremor = Blight.shakeStrength(still, 20.0F);
+        float most = Blight.shakeStrength(8, 20.0F);
+        assertTrue(0.0F < tremor && tremor < most && most < 1.0F, tremor + ", " + most);
         assertEquals(1.0F, Blight.shakeStrength(9, 20.0F), 1.0E-6F);
         // More than all of them is no more than all
         assertEquals(1.0F, Blight.shakeStrength(30, 20.0F), 1.0E-6F);

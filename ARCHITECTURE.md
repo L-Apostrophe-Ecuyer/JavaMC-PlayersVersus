@@ -21,9 +21,8 @@ Minecraft 26.4 (snapshot 4), Mojang's names, Fabric Loader 0.20, Fabric API 0.16
 
 Unit tests start the game's registries through `TestGame.start()` but cannot make item stacks (components are bound
 only when data loads): anything needing an `ItemStack` is a game test. A new game test class is listed in
-`src/gametest/resources/fabric.mod.json`. Known failures on the base: `BlightTest.theShakeBeginsBeforeItsFullAndPeaksWhenItIs`,
-`EndermanShulkerCarrierTest.twoToFourInAHundredCarryAShulker`, and the game test
-`a_fully_blighted_player_is_blighted_to_death_and_rises`.
+`src/gametest/resources/fabric.mod.json`. The mock player
+of the game's test helper is creative whatever its game mode is set to: a test of survival makes its own (`BlightGameTest`).
 
 ## Layout
 

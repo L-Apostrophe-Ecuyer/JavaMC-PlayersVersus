@@ -77,6 +77,7 @@ public class VersusRecipes extends FabricRecipeProvider {
             shaped("birch_trapdoor", "birch_misc", "redstone", "birch_trapdoor", 6, "###,###", "#", "birch_planks");
             shapeless("black_terracotta", "stained_terracotta", "building", "black_terracotta", 1, "terracotta",
                     "black_dye");
+            // Blaze powder isn't crafted: what it was for, soul blazes drop (living flame). Its recipe makes fire charges
             shapeless("blaze_powder", "fire_charge", "", "fire_charge", 2, "blaze_rod");
             shapeless("blue_dye", "", "", "blue_dye", 4, "lapis_lazuli");
             shapeless("blue_terracotta", "stained_terracotta", "building", "blue_terracotta", 1, "terracotta",
