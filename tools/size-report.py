@@ -25,6 +25,8 @@ def kind(path):
         return "structures"
     if path.startswith(("src/main/java", "src/client/java")):
         return "Java"
+    if path.startswith("src/datagen/java"):
+        return "data generation"
     if path.startswith(("src/test", "src/gametest")):
         return "tests"
     if "/lang/" in path:

@@ -74,7 +74,6 @@
 
     "items_and_effects.equipment.ArmorProtectionMixin",
     "items_and_effects.equipment.BrushItemMixin",
-    "items_and_effects.equipment.ElytraFireworksMixin",
     "items_and_effects.equipment.ElytraGlidingMixin",
     "items_and_effects.equipment.ElytraFireworksSpeedMixin",
     "items_and_effects.equipment.FlintAndSteelItemMixin",
@@ -83,16 +82,12 @@
 
     "items_and_effects.throwing.FireballEntityMixin",
     "items_and_effects.throwing.SnowballEntityMixin",
-    "items_and_effects.throwing.SnowballMixin",
     "items_and_effects.throwing.ThrowablePotionItemMixin",
-    "items_and_effects.throwing.ThrownPotionSoundMixin",
-    "items_and_effects.throwing.SlimeballsAndFireChargesMixin",
 
     "items_and_effects.ItemEntityMixin",
     "items_and_effects.ItemStackMixin",
     "items_and_effects.ItemUsageMixin",
     "items_and_effects.VanillaItemsMixin",
-    "items_and_effects.PotionBottleUsageMixin",
 
     "mobs.MobSpawnGroupsMixin",
     "mobs.NaturalSpawnerPaleKinMixin",
@@ -139,7 +134,6 @@
     "mobs.passive.WanderingTraderEntityMixin",
     "mobs.passive.SheepMixin",
     "mobs.passive.PigMixin",
-    "mobs.passive.PolarBearMixin",
     "mobs.passive.TransportItemsBetweenContainersMixin",
     "mobs.passive.WolfHuntsPaleWolvesMixin",
     "mobs.passive.VillagerHostilesSensorMixin"

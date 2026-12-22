@@ -12,6 +12,7 @@ import frootloops.versus.mod.mobs.hostile.end.WatchlingLureView;
 import frootloops.versus.mod.mobs.hostile.end.WatchlingStatic;
 import frootloops.versus.mod.items_and_effects.inventory.HotbarRefill;
 import frootloops.versus.mod.items_and_effects.inventory.InventoryButtons;
+import frootloops.versus.mod.players.attacking.Crosshair;
 import frootloops.versus.mod.players.building.ClientPlacement;
 import frootloops.versus.mod.environment.ClientTopples;
 import frootloops.versus.mod.environment.CustomBlocksClient;
@@ -53,6 +54,7 @@ public class VersusModClient implements ClientModInitializer {
 		LeavesView.register();
 		ClientTopples.register();
 		ClientPlacement.register();
+		Crosshair.register();
 		HotbarRefill.register();
 		InventoryButtons.register();
 		ContainersClient.register();

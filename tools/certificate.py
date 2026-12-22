@@ -254,8 +254,9 @@ def javap(*arguments, classpath=None):
                    for start in range(0, len(names), 200))
 
 
-def read_mixins(output):
-    """javap -v -p output -> {class: (targets, [(method, descriptor, {annotation: [target method names]})])}."""
+def read_mixins(output, calls):
+    """javap -v -p output -> {class: (targets, [(method, descriptor, {annotation: [target method names]})])}. The calls
+    the injectors sit at are added to calls, as (annotation, owner, method)."""
     mixins = {}
     for block in re.split(r"\n(?=Classfile )", output):
         name = re.search(r"\n(?:public |abstract |final |interface |class )*(?:class|interface) ([\w.$]+)", block)
@@ -271,8 +272,11 @@ def read_mixins(output):
             if method in ("<init>", "<clinit>") or re.search(r"flags: \(0x\w+\) .*ACC_SYNTHETIC", body):
                 continue
             annotations = {}
-            for a in re.finditer(r"(?:org\.spongepowered\.asm\.mixin|com\.llamalad7\.mixinextras)[\w.]*\.(\w+)\(\n(.*?)\n\s+\)", body, re.S):
-                annotations[a.group(1)] = [re.sub(r"^L[\w/$]+;", "", s).split("(")[0] for group in re.findall(r"method=\[([^\]]*)\]", a.group(2)) for s in re.findall(r'"([^"]+)"', group)]
+            # Each to its own closing bracket (the one as far in as it is): the @At inside may come before the methods
+            for a in re.finditer(r"\n( +)(?:org\.spongepowered\.asm\.mixin|com\.llamalad7\.mixinextras)[\w.]*\.(\w+)\(\n(.*?)\n\1\)", body, re.S):
+                annotations[a.group(2)] = [re.sub(r"^L[\w/$]+;", "", s).split("(")[0] for group in re.findall(r"method=\[(.*?)\]\s*(?:\n|$)", a.group(3)) for s in re.findall(r'"([^"]+)"', group)]
+                for owner, called in re.findall(r'target="L([\w/$]+);([\w$<>]+)\(', a.group(3)):
+                    calls.append((a.group(2), owner, called))
             for a in re.findall(r"(?:org\.spongepowered\.asm\.mixin|com\.llamalad7\.mixinextras)[\w.]*\.(\w+)\s*$", body, re.M):
                 annotations.setdefault(a, [])
             methods.append((method, descriptor, annotations))
@@ -282,11 +286,15 @@ def read_mixins(output):
 
 def mod_mixins():
     classes = compiled("main", "client")
-    return read_mixins(javap("-v", "-p", *[p for n, p in classes.items() if "/mixin/" in n]))
+    return read_mixins(javap("-v", "-p", *[p for n, p in classes.items() if "/mixin/" in n]), [])
+
+
+# Calls Fabric API wraps whole: an event there comes instead of the method called, in every class that overrides it
+WRAPPERS = ("WrapOperation", "WrapWithCondition", "Redirect")
 
 
 def fabric_hooks():
-    """(target class, method name) -> the Fabric API modules whose mixins hook it."""
+    """(target class, method name) -> the Fabric API modules whose mixins hook it, or wrap a call to it."""
     version = re.search(r"^fabric_version=(.+)$", open(os.path.join(ROOT, "gradle.properties")).read(), re.M).group(1).strip()
     jars = glob.glob(os.path.expanduser(f"~/.gradle/caches/modules-2/files-2.1/net.fabricmc.fabric-api/fabric-api/{version}/*/fabric-api-{version}.jar"))
     if not jars:
@@ -304,28 +312,55 @@ def fabric_hooks():
             if not names:
                 continue
             label = re.sub(r"-\d.*$", "", os.path.basename(nested)[:-len(".jar")])
-            for mixin, (targets, methods) in read_mixins(javap("-v", "-p", *names, classpath=module)).items():
+            calls = []
+            for mixin, (targets, methods) in read_mixins(javap("-v", "-p", *names, classpath=module), calls).items():
                 for _, _, annotations in methods:
                     for kind, hooked in annotations.items():
                         if kind in INJECTORS:
                             for target in targets:
                                 for method in hooked:
                                     hooks[(target, method)].add(label)
+            for kind, owner, called in calls:
+                if kind in WRAPPERS:
+                    hooks[(owner, called)].add(label)
     return hooks
+
+
+def supers(classes):
+    """class -> itself and the classes it extends, for Minecraft's classes."""
+    parent, todo = {}, set(classes)
+    while todo:
+        output = javap(*[c.replace("/", ".") for c in sorted(todo)], classpath=minecraft_jar())
+        parent.update({c: None for c in todo})
+        for name, extended in re.findall(r"(?:^|\s)class ([\w.$]+)(?:<.*?>)? extends (net\.minecraft\.[\w.$]+)", output):
+            parent[name.replace(".", "/")] = extended.replace(".", "/")
+        todo = {p for p in parent.values() if p} - set(parent)
+    chain = {}
+    for c in classes:
+        chain[c], at = [], c
+        while at:
+            chain[c].append(at)
+            at = parent.get(at)
+    return chain
 
 
 def check_events():
     hooks = fabric_hooks()
+    mixins = mod_mixins()
+    above = supers({t for targets, _ in mixins.values() for t in targets})
     found = set()
-    for name, (targets, methods) in mod_mixins().items():
+    for name, (targets, methods) in mixins.items():
         for method, _, annotations in methods:
             hooked = [m for kind, ms in annotations.items() if kind in INJECTORS for m in ms]
             if "Overwrite" in annotations:
                 hooked.append(method)
             for target in targets:
                 for m in hooked:
-                    if (target, m) in hooks:
-                        found.add(f"{name} hooks {target.split('/')[-1]}.{m}, as Fabric API's {', '.join(sorted(hooks[(target, m)]))} does")
+                    modules = set().union(*(hooks.get((c, m), set()) for c in above[target] if c == target or m != "<init>"))
+                    if m == "createAttributes":
+                        modules.add("FabricDefaultAttributeRegistry.MODIFY")
+                    if modules:
+                        found.add(f"{name} hooks {target.split('/')[-1]}.{m}, as Fabric API's {', '.join(sorted(modules))} does")
     return sorted(found)
 
 

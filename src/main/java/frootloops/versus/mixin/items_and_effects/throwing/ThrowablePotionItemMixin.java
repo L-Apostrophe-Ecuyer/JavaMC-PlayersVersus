@@ -4,8 +4,6 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.throwableitemprojectile.AbstractThrownPotion;
@@ -21,9 +19,8 @@ import net.minecraft.world.item.ProjectileItem;
 import net.minecraft.world.item.ThrowablePotionItem;
 import net.minecraft.world.level.Level;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Overwrite;
 
-
+/** Throwing potions are drawn back like a bow (ItemUses starts the draw) and thrown when let go. */
 @Mixin(ThrowablePotionItem.class)
 public abstract class ThrowablePotionItemMixin extends PotionItem implements ProjectileItem {
     public ThrowablePotionItemMixin(Item.Properties settings) {
@@ -53,14 +50,6 @@ public abstract class ThrowablePotionItemMixin extends PotionItem implements Pro
     @Override
     public ItemUseAnimation getUseAnimation(ItemStack stack) {
         return ItemUseAnimation.BOW;
-    }
-
-    // Overwrite, not an injection: potions are thrown on release now (see releaseUsing): vanilla's instant throw must not run at all.
-    @Overwrite
-    @Override
-    public InteractionResult use(Level world, Player user, InteractionHand hand) {
-        user.startUsingItem(hand);
-        return InteractionResult.CONSUME;
     }
 
     private static void throwPotion(Level world, LivingEntity user, ItemStack stack, float velocity) {

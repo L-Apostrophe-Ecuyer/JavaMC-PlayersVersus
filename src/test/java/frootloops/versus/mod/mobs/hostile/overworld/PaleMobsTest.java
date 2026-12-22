@@ -15,10 +15,7 @@ import java.io.Reader;
 import java.nio.file.Files;
 import java.util.List;
 import javax.imageio.ImageIO;
-import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.monster.creaking.Creaking;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -31,11 +28,6 @@ class PaleMobsTest {
     @BeforeAll
     static void start() {
         TestGame.start();
-    }
-
-    @Test
-    void creakingsHitTwiceAsHard() {
-        assertEquals(2 * 3.0, Creaking.createAttributes().build().getBaseValue(Attributes.ATTACK_DAMAGE));
     }
 
     @Test

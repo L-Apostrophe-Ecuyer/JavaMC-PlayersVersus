@@ -64,6 +64,28 @@ events: frootloops/versus/mixin/environment/sleeping/ServerSleepingMixin hooks S
 events: frootloops/versus/mixin/client/mobs/LivingEntityRendererMixin hooks LivingEntityRenderer.extractRenderState, as Fabric API's * does
 # The client tick's start comes before vanilla works out what the crosshair is on, which the placement needs
 events: frootloops/versus/mixin/client/players/MinecraftClientMixin hooks Minecraft.handleKeybinds, as Fabric API's * does
+# On a use taken from the peek, the use event would still send the use to the server, which would open the box
+events: frootloops/versus/mixin/client/items_and_effects/containers/MultiPlayerGameModePeekMixin hooks MultiPlayerGameMode.useItemOn, as Fabric API's * does
+# The mod's own order of hands and targets, in place of vanilla's whole right-click; the events only watch vanilla's
+events: frootloops/versus/mixin/client/players/MinecraftClientMixin hooks Minecraft.startUseItem, as Fabric API's * does
+# HUD elements are replaced whole, and told neither the player nor their place: the blight recolours single hearts, and
+# the food bar goes where vanilla has worked out that it goes
+events: frootloops/versus/mixin/client/items_and_effects/blight/BlightHeartsMixin hooks Hud.extractHearts, as Fabric API's * does
+events: frootloops/versus/mixin/client/players/HungerBarRendererMixin hooks Hud.extractFood, as Fabric API's * does
+# The screen event comes once vanilla's buttons are made; their places and names change as they're made
+events: frootloops/versus/mixin/client/players/death/DeathScreenMixin hooks DeathScreen.init, as Fabric API's * does
+# As for LivingEntityRendererMixin: no event as a render state is filled
+events: frootloops/versus/mixin/client/mobs/hostile/ShulkerRendererCarriedMixin hooks ShulkerRenderer.extractRenderState, as Fabric API's * does
+# Numbers inside vanilla's methods: how fast gliding wears an elytra, how fast one swims in lava
+events: frootloops/versus/mixin/items_and_effects/equipment/ElytraGlidingMixin hooks LivingEntity.updateFallFlying, as Fabric API's * does
+events: frootloops/versus/mixin/LivingEntityMixin hooks LivingEntity.travelInLava, as Fabric API's * does
+# A creaking bound to its heart takes no damage, so no damage event tells of the hit; the warden's and the player's are
+# the mod's own rules (each says why at its @Overwrite)
+events: frootloops/versus/mixin/mobs/hostile/overworld/CreakingMixin hooks Creaking.hurtServer, as Fabric API's * does
+events: frootloops/versus/mixin/mobs/hostile/overworld/WardenMixin hooks Warden.hurtServer, as Fabric API's * does
+events: frootloops/versus/mixin/players/PlayerEntityMixin hooks Player.hurtServer, as Fabric API's * does
+# Every kind of zombie starts from Zombie's attributes, and changes some: the event would need each kind, and its changes
+events: frootloops/versus/mixin/mobs/hostile/overworld/ZombieMixin hooks Zombie.createAttributes, as Fabric API's * does
 # No event to swap recipes as the recipe manager indexes them
 events: frootloops/versus/mixin/items_and_effects/brewing/RecipeManagerMixin hooks RecipeManager.<init>, as Fabric API's * does
 

@@ -3,6 +3,7 @@ accessible	method	net/minecraft/world/level/biome/OverworldBiomeBuilder	addBiome
 extendable	class	net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator
 accessible	method	net/minecraft/world/level/biome/BiomeGenerationSettings	<init>	(Lnet/minecraft/core/HolderSet;Ljava/util/List;)V
 accessible	class	net/minecraft/client/gui/Hud$HeartType
+accessible	method	net/minecraft/client/gui/Hud	canRenderCrosshairForSpectator	(Lnet/minecraft/world/phys/HitResult;)Z
 accessible	field	net/minecraft/world/level/block/UntintedParticleLeavesBlock	leafParticle	Lnet/minecraft/core/particles/ParticleOptions;
 accessible	field	net/minecraft/world/inventory/ShulkerBoxMenu	container	Lnet/minecraft/world/Container;
 accessible	field	net/minecraft/client/gui/screens/recipebook/RecipeBookComponent	searchBox	Lnet/minecraft/client/gui/components/EditBox;
@@ -19,3 +20,4 @@ accessible	field	net/minecraft/world/entity/npc/villager/AbstractVillager	offers
 accessible	method	net/minecraft/world/entity/animal/wolf/Wolf	setCollarColor	(Lnet/minecraft/world/item/DyeColor;)V
 accessible	field	net/minecraft/client/gui/screens/inventory/AbstractContainerScreen	leftPos	I
 accessible	field	net/minecraft/client/gui/screens/inventory/AbstractContainerScreen	topPos	I
+accessible	method	net/minecraft/client/gui/screens/inventory/AbstractContainerScreen	addItemSlotMouseAction	(Lnet/minecraft/client/gui/ItemSlotMouseAction;)V
