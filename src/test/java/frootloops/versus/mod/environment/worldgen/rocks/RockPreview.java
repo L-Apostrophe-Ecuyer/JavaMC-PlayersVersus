@@ -440,7 +440,10 @@ public final class RockPreview {
             v = 1 - hy;
             if (block.equals("grass_block")) texture = "grass_block_side";
         }
-        if (block.equals("cobblestone") && this.textures.has("cobblestone0")) texture = "cobblestone" + Math.floorMod(RockNoise.hash(7, x, y, z), 5);
+        if (block.equals("cobblestone") && this.textures.has("cobblestone1")) { // the first of its five looks is vanilla's own
+            int look = Math.floorMod(RockNoise.hash(7, x, y, z), 5);
+            texture = look == 0 ? "cobblestone" : "cobblestone" + look;
+        }
         int colour = this.textures.sample(texture, u, v);
         if (block.equals("grass_block") && axis != 1) {
             int overlay = this.textures.sample("grass_block_side_overlay", u, v);

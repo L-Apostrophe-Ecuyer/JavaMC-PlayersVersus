@@ -107,10 +107,14 @@ public class SimpleSortingGroup extends SortingGroup {
                 int sizeSecond = sortedItemLists[j].size() % 9;
                 if(sizeSecond == 0) continue;
                 if(sizeFirst + sizeSecond == 9) sortedItemLists[j].giveFirstSlotsTo(sizeSecond, sortedItemLists[i]);
+                else fillRow(sortedItemLists[i], sortedItemLists[j], sizeSecond, sizeFirst + sizeSecond);
                 sizeFirst = sortedItemLists[i].size() % 9;
             }
         }
     }
+
+    /** Two lists' last rows that together make a row but not a full one: here, they stay apart (a tool group fills the row with tools). */
+    protected void fillRow(SortedItemList first, SortedItemList second, int sizeSecond, int combinedSize) {}
 
     @Override
     public List<ItemSlot> takeFirstSlots(int numSlotsToTake, boolean splitUpSubgroups) {

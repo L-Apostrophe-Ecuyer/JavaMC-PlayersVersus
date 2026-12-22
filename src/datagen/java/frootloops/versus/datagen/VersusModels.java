@@ -57,7 +57,7 @@ public class VersusModels extends FabricModelProvider {
         }
         // Cobblestone's five looks, in each shape
         for (int look = 0; look < 5; look++) {
-            String texture = "block/cobblestone" + look;
+            String texture = look == 0 ? "block/cobblestone" : "block/cobblestone" + look; // the first look is cobblestone's own texture
             model("block/cobblestone/block/" + look, "block/cube_all", "all=" + texture);
             for (String[] shape : new String[][]{{"slab", "slab"}, {"slab_top", "slab_top"}, {"stairs", "stairs"}, {"stairs_inner", "inner_stairs"},
                     {"stairs_outer", "outer_stairs"}}) {

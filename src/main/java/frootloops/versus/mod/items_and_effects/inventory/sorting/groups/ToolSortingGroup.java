@@ -103,20 +103,10 @@ public class ToolSortingGroup extends SimpleSortingGroup {
     }
 
     @Override
-    public void tryFormingRows() {
-        for(int i = 0; i < sortedItemLists.length; i++) {
-            int sizeFirst = sortedItemLists[i].size() % 9;
-            for(int j = i + 1; j < sortedItemLists.length && sizeFirst != 0; j++) {
-                int sizeSecond = sortedItemLists[j].size() % 9;
-                if(sizeSecond == 0) continue;
-                int combinedSize = sizeFirst + sizeSecond;
-                if(combinedSize == 9) sortedItemLists[j].giveFirstSlotsTo(sizeSecond, sortedItemLists[i]);
-                else if(combinedSize < 9 && 9 - combinedSize <= this.getNumTools()) {
-                    sortedItemLists[j].giveFirstSlotsTo(sizeSecond, sortedItemLists[i]);
-                    sortedToolList.giveLastSlotsTo(9 - combinedSize, sortedItemLists[i]);
-                }
-                sizeFirst = sortedItemLists[i].size() % 9;
-            }
+    protected void fillRow(SortedItemList first, SortedItemList second, int sizeSecond, int combinedSize) {
+        if(combinedSize < 9 && 9 - combinedSize <= this.getNumTools()) {
+            second.giveFirstSlotsTo(sizeSecond, first);
+            sortedToolList.giveLastSlotsTo(9 - combinedSize, first);
         }
     }
 

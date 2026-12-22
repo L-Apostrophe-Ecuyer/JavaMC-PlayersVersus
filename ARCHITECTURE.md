@@ -16,6 +16,8 @@ Minecraft 26.4 (snapshot 4), Mojang's names, Fabric Loader 0.20, Fabric API 0.16
 | `./gradlew runWorldgenSmoke -Ppv.acceptEula=true` | Headless worldgen benchmark: generates `-Ppv.benchRadius` (12) chunks around `-Ppv.benchCenter`, writes timings and maps to `run/worldgen-smoke/pvwg/`. `-Ppv.census=<biomes>` counts what those biomes are made of instead |
 | `tools/gallery.sh @<absolute path to shots file> <out dir>` | The real client under a virtual display, screenshots of what the shots ask for (see `WorldgenGallery` for the shot kinds; `tools/gallery-*.txt` are ready-made) |
 | `tools/rock-preview.sh` | Renders a rock formation to a PNG without the game |
+| `python3 tools/certificate.py [check ...]` | After a build: fails if a reduction applies again (a file nothing names, a duplicate, an override equal to vanilla's, a regional language file or generated JSON in the sources, an unused class, an unlisted mixin, an accessor mixin, a mixin on a Fabric event's hook, an unexplained or implicit `@Overwrite`, a clone, a function over complexity 25, an unoptimised PNG). What stays is in `tools/certificate-allow.txt`, each with why. Needs `pip install lizard pyoxipng` and Node for jscpd; CI runs it after the build |
+| `python3 tools/size-report.py` | Files, lines, information, mixins and complexity, by kind |
 
 Unit tests start the game's registries through `TestGame.start()` but cannot make item stacks (components are bound
 only when data loads): anything needing an `ItemStack` is a game test. A new game test class is listed in
@@ -123,6 +125,9 @@ only when data loads): anything needing an `ItemStack` is a game test. A new gam
 1. Update `gradle.properties` (Minecraft, Loader, Loom, Fabric API) and `fabric.mod.json`'s `depends`.
 2. Build and fix what no longer compiles.
 3. Diff every `@Overwrite`'s method against the new game's source: the compiler does not catch what they drop.
+   `tools/certificate.py overwrites events vanilla unreferenced` then finds mixin methods that now replace a vanilla
+   method by name, hooks Fabric API took over, overrides vanilla now matches, and overrides vanilla's renames left
+   behind.
 4. The CI workflows `api-probe` and `api-diff` list what changed in the classes the mod imports and its mixins
    target, between two versions.
 5. Run the unit tests, the game tests and `runWorldgenSmoke` against the previous version's numbers. Look through the

@@ -1,0 +1,95 @@
+# What tools/certificate.py finds that stays, each under why. An entry is `check: finding`; * and ? match any text.
+# The list only shrinks: an entry that no longer matches anything fails the check until it is removed.
+# Stage 2 of docs/superpowers/plans/2026-12-21-a-smaller-project.md removes the entries marked "Stage 2".
+
+# --- unreferenced ---
+
+# Ids the Java builds at run time: the blight's and the watchling's grey steps (PaleSight), the angry brows per model
+# (AngryBrowsLayer), the wolves' looks (texture(name) in PaleWolfEntity and ZombieWolfEntity), and the trades'
+# enchantment providers (TradeKeys.provider adds "trades/")
+unreferenced: src/main/resources/assets/players-versus/post_effect/blight_*.json is named nowhere
+unreferenced: src/main/resources/assets/players-versus/post_effect/watchling_*.json is named nowhere
+unreferenced: src/main/resources/assets/players-versus/textures/entity/angry_brows/*.png is named nowhere
+unreferenced: src/main/resources/assets/players-versus/textures/entity/pale_wolf*.png is named nowhere
+unreferenced: src/main/resources/assets/players-versus/textures/entity/zombie_wolf*.png is named nowhere
+unreferenced: src/main/resources/data/minecraft/enchantment_provider/trades/*_armorer_*.json is named nowhere
+
+# Overrides vanilla's renames left behind (it moved the files; the mod's copies apply to nothing): kept for the owner
+# to move to vanilla's new paths, which would change how the game looks. Working in 1.21.9: the entity textures moved
+# to entity/<mob>/..., trims to the items atlas and palettes/trim/. fancy_oak_bees_0002 is now
+# fancy_oak_bees_0002_leaf_litter; trial_chamber_copper_bulb_degradation was always vanilla's trial_chambers_...
+unreferenced: src/main/resources/assets/minecraft/atlases/armor_trims.json is named nowhere
+unreferenced: src/main/resources/assets/minecraft/textures/entity/phantom.png is named nowhere
+unreferenced: src/main/resources/assets/minecraft/textures/entity/phantom_eyes.png is named nowhere
+unreferenced: src/main/resources/assets/minecraft/textures/entity/silverfish.png is named nowhere
+unreferenced: src/main/resources/assets/minecraft/textures/entity/spider_eyes.png is named nowhere
+unreferenced: src/main/resources/assets/minecraft/textures/entity/witch.png is named nowhere
+unreferenced: src/main/resources/assets/minecraft/textures/trims/color_palettes/copper_darker.png is named nowhere
+unreferenced: src/main/resources/assets/minecraft/textures/trims/color_palettes/copper_darker_exposed.png is named nowhere
+unreferenced: src/main/resources/data/minecraft/worldgen/feature/fancy_oak_bees_0002.json is named nowhere
+unreferenced: src/main/resources/data/minecraft/worldgen/processor_list/trial_chamber_copper_bulb_degradation.json is named nowhere
+
+# Structures built by hand in the game and not yet in a pool: the owner's, and not rebuildable from the repository.
+# chamber_cold.json names chamber_icicles_1 twice, where the second was probably meant to be chamber_icicles_2.
+unreferenced: src/main/resources/data/players-versus/structure/trial_tower/chamber_icicles_2.nbt is named nowhere
+unreferenced: src/main/resources/data/players-versus/structure/trial_tower/chamber_template.nbt is named nowhere
+unreferenced: src/main/resources/data/players-versus/structure/trial_tower/tower_illager_1.nbt is named nowhere
+
+# --- duplicates ---
+
+# Stage 2 (P2): the trades' enchantment providers are one enchantment at level 1 each, written by the data generator
+duplicates: src/main/resources/data/minecraft/enchantment_provider/trades/*
+
+# Structure pieces saved in a world name their template: a structure half generated in an existing world would lose
+# the piece if one twin went
+duplicates: src/main/resources/data/players-versus/structure/trail_ruins_cold/buildings/group_room_4.nbt = src/main/resources/data/players-versus/structure/trail_ruins_cold/buildings/group_room_5.nbt
+duplicates: src/main/resources/data/players-versus/structure/trail_ruins_cold/tower/tower_1.nbt = src/main/resources/data/players-versus/structure/trail_ruins_cold/tower/tower_2.nbt
+
+# --- events ---
+
+# Stay mixins: no Fabric event does it at that point. Damage events allow, cancel or watch a hit but don't change its
+# amount; the attack overhaul replaces vanilla's whole attack, which the attack callbacks can only allow or cancel;
+# the anvil's costs, the debug search, the dedicated server's default world type and fall cushioning in leaves have
+# no event; the item clicks and the blight's death and felled-tree damage were ruled in Q1 (the event fires at a
+# different point); the recipe rules apply to every recipe file, where resource conditions need one in each file.
+events: frootloops/versus/mixin/LivingEntityMixin hooks LivingEntity.hurtServer, as Fabric API's * does
+events: frootloops/versus/mixin/client/items_and_effects/inventory/ItemMergingMixin hooks AbstractContainerMenu.tryItemClickBehaviourOverride, as Fabric API's * does
+events: frootloops/versus/mixin/client/players/DebugOptionsScreenMixin hooks DebugOptionsScreen$OptionList.updateSearch, as Fabric API's * does
+events: frootloops/versus/mixin/client/players/attacking/MinecraftClientMixin hooks Minecraft.continueAttack, as Fabric API's * does
+events: frootloops/versus/mixin/client/players/attacking/MinecraftClientMixin hooks Minecraft.startAttack, as Fabric API's * does
+events: frootloops/versus/mixin/enchantments/AnvilCostMixin hooks AnvilMenu.createResult, as Fabric API's * does
+events: frootloops/versus/mixin/environment/blocks/FelledTreeDamageMixin hooks LivingEntity.hurtServer, as Fabric API's * does
+events: frootloops/versus/mixin/environment/blocks/LeafMovementMixin hooks LivingEntity.checkFallDamage, as Fabric API's * does
+events: frootloops/versus/mixin/environment/worldgen/WorldPresetServerDefaultMixin hooks DedicatedServerProperties.<init>, as Fabric API's * does
+events: frootloops/versus/mixin/items_and_effects/blight/ServerPlayerBlightedDeathMixin hooks ServerPlayer.die, as Fabric API's * does
+events: frootloops/versus/mixin/items_and_effects/recipes/RecipeFileMixin hooks RegistryLoadTask$PendingRegistration.loadFromResource, as Fabric API's * does
+events: frootloops/versus/mixin/players/PlayerEntityMixin hooks Player.attack, as Fabric API's * does
+
+# Stage 2 (Q2): each to check against its event's exact point in vanilla's code (mob effect events for the blight's
+# rules, death events, sleep events, the render state and keybinding hooks, the recipe manager)
+events: frootloops/versus/mixin/LivingEntityMixin hooks LivingEntity.onEffectsRemoved, as Fabric API's * does
+events: frootloops/versus/mixin/items_and_effects/blight/LivingEntityBlightMixin hooks LivingEntity.*, as Fabric API's * does
+events: frootloops/versus/mixin/environment/sleeping/ServerSleepingMixin hooks ServerLevel.tick, as Fabric API's * does
+events: frootloops/versus/mixin/client/mobs/hostile/LivingEntityRenderer*Mixin hooks LivingEntityRenderer.extractRenderState, as Fabric API's * does
+events: frootloops/versus/mixin/client/players/MinecraftClientMixin hooks Minecraft.handleKeybinds, as Fabric API's * does
+events: frootloops/versus/mixin/items_and_effects/brewing/RecipeManagerMixin hooks RecipeManager.<init>, as Fabric API's * does
+
+# --- clones ---
+
+# Java's single inheritance: the moist blocks extend Block, SlabBlock, StairBlock and WallBlock, so the three
+# overrides each needs can't live in one class (what they share is in MoistBlock's Versions)
+clones: src/main/java/frootloops/versus/mod/environment/blocks/clays/Moist*Block.java = src/main/java/frootloops/versus/mod/environment/blocks/clays/MoistWallBlock.java (* lines)
+# Each owns its own box: a shared base for the 6-line grid index would cost more lines than it saves
+clones: src/main/java/frootloops/versus/mod/environment/worldgen/rocks/RockModel.java = src/main/java/frootloops/versus/mod/environment/worldgen/rocks/RockVoxels.java (* lines)
+
+# --- complexity ---
+
+# The worldgen benchmark's own code (debug tooling, not the game's)
+complexity: src/main/java/frootloops/versus/mod/environment/worldgen/debug/WorldgenBench.java * has complexity *
+
+# --- pngs ---
+
+# Written by tools/cypress.py and tools/lemons.py (the lemon and the sour effect), which reproduce them byte for byte
+pngs: src/main/resources/assets/players-versus/textures/block/cypress_leaves.png is * bytes smaller after oxipng -o max
+pngs: src/main/resources/assets/players-versus/textures/item/lemon.png is * bytes smaller after oxipng -o max
+pngs: src/main/resources/assets/players-versus/textures/mob_effect/sour.png is * bytes smaller after oxipng -o max

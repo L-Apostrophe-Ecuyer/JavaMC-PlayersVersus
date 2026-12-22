@@ -18,7 +18,6 @@ import net.minecraft.world.level.storage.ValueInput;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
-import org.spongepowered.asm.mixin.gen.Invoker;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -44,8 +43,8 @@ public abstract class ShulkerMixin extends AbstractGolem implements Enemy {
     @Shadow
     public abstract DyeColor getColor();
 
-    @Invoker("setVariant")
-    protected abstract void versus$setVariant(Optional<DyeColor> color);
+    @Shadow
+    private void setVariant(Optional<DyeColor> color) {}
 
     /** Held in an enderman's arms (EndermanShulkerCarrier), it can't teleport out of them, hurt or not. */
     @Inject(method = "teleportSomewhere", at = @At("HEAD"), cancellable = true)
@@ -67,7 +66,7 @@ public abstract class ShulkerMixin extends AbstractGolem implements Enemy {
         BlockPos pos = this.blockPosition().relative(attachmentDirection);
         BlockState state = this.level().getBlockState(pos);
         if (state.getBlock().getDescriptionId().contains("purpur")) {
-            this.versus$setVariant(Optional.empty());
+            this.setVariant(Optional.empty());
             return;
         }
 
@@ -85,7 +84,7 @@ public abstract class ShulkerMixin extends AbstractGolem implements Enemy {
             putDyeColors(MapColor.DYE_TO_TERRACOTTA_COLOR);
         }
         DyeColor shulkerVariant = DYE_COLOR_BY_MAP_COLOR.get(color.col);
-        this.versus$setVariant(shulkerVariant == null ? Optional.empty() : Optional.of(shulkerVariant));
+        this.setVariant(shulkerVariant == null ? Optional.empty() : Optional.of(shulkerVariant));
     }
 
     private static void putDyeColors(ColorCollection<MapColor> colors) {

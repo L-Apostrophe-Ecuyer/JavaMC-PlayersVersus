@@ -52,7 +52,7 @@
     "threshold": 0
   },
   "vegetation_feature": {
-    "feature": "players-versus:caves/creeper_desert_patch_vegetation",
+    "feature": "players-versus:caves/badlands_cave_floor_vegetation",
     "placement": [
       {
         "type": "minecraft:count",
