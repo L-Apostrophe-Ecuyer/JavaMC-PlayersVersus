@@ -77,7 +77,6 @@ public class HungerManagerMixin {
         // Starvation: When starving, activities deal damage.
         if(foodLevel == 0) {
             if(VersusSettings.Combat.IS_STARVATION_ENABLED || hasHungerEffect) {
-                //if(FOOD_REQUIRED_FOR_SLOW_REGEN > 0) saturationLevel = 0.0f;
                 if (exhaustionLevel > 0.75F) {
                     exhaustionLevel = 0.0F;
                     if(saturationLevel == 0.0f) player.hurtServer(player.level(), player.damageSources().starve(), 1.0f);

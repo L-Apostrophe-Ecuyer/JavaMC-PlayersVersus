@@ -12,8 +12,6 @@ import net.minecraft.world.level.block.state.BlockState;
 
 public class StoneStalagtiteHelper {
     public static double scaleHeightFromRadius(double radius, double scale, double heightScale, double bluntness) {
-        //if (radius < bluntness ) radius = bluntness;
-
         double d = 0.384;
         double e = radius / scale * d;
         double f = 0.75 * Math.pow(e, 1.3333333333333333);

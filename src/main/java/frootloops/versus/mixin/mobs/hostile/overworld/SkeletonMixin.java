@@ -1,6 +1,5 @@
 package frootloops.versus.mixin.mobs.hostile.overworld;
 
-import frootloops.versus.mod.mobs.MobSpawning;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.RandomSource;
@@ -49,17 +48,6 @@ public abstract class SkeletonMixin extends AbstractSkeleton {
         }
         this.playSound(SoundEvents.SKELETON_SHOOT, 1.0F, 1.0F / (this.getRandom().nextFloat() * 0.4F + 0.8F));
     }
-
-
-    /*
-    @Override
-    public boolean canSpawn(WorldAccess world, SpawnReason spawnReason) {
-        if(spawnReason != SpawnReason.NATURAL) return super.canSpawn(world, spawnReason);
-        BlockPos pos = this.getBlockPos();
-        if(world.getLightLevel(LightType.SKY, pos) > 4) return false;
-        if(!world.getBlockState(pos.down()).isIn(MobSpawning.UNDEAD_OVERWORLD_SPAWNABLE)) return false;
-        return super.canSpawn(world, spawnReason);
-    }*/
 
     @Override
     @Nullable

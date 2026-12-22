@@ -31,7 +31,6 @@ public abstract class ContainerDumping {
         InventoryManagementHelper.mergeStacksTogether(handler, client, playerInventory, 36);
 
         doQuickDump(handler, client, playerInventory, containerInventory, 36, numSlotsInContainer, numSlotsInContainer);
-        //InventorySorting.sortInventory(handler, client, containerInventory, InventorySorting.InventoryToSort.INVENTORY_WHILE_CHEST_OPEN, 0, numSlotsInContainer);
     }
 
     public static void quickDumpIntoPlayerInventory(AbstractContainerMenu handler, Minecraft client, Container playerInventory, Container containerInventory) {
@@ -41,7 +40,6 @@ public abstract class ContainerDumping {
         InventoryManagementHelper.mergeStacksTogether(handler, client, playerInventory, 36);
 
         doQuickDump(handler, client, containerInventory, playerInventory, numSlotsInContainer, 36, 0);
-        //InventorySorting.sortInventory(handler, client, playerInventory, InventorySorting.InventoryToSort.INVENTORY_WHILE_CHEST_OPEN, numSlotsInContainer, 36);
     }
 
     private static void doQuickDump(AbstractContainerMenu handler, Minecraft client, Container invOrigin, Container invDestination, int numSlotsOrigin, int numSlotsDestination, int startingIndexOrigin) {
@@ -49,7 +47,6 @@ public abstract class ContainerDumping {
         ItemStack stack;
         int numEmptySlots = 0;
         Map<Item,Integer> destinationItems = new HashMap<>();
-        //List<Integer> destinationUniqueStacks = new ArrayList<>(numSlotsDestination/2);
 
         // First step: for each item in invDestination, store how many of that item there are. This will be used to know which items from invOrigin to send to invDestination
         for (int i = 0; i < numSlotsDestination; i++) {
@@ -59,11 +56,9 @@ public abstract class ContainerDumping {
             else if(ItemStack.isSameItemSameComponents(stack, stack.getItem().getDefaultInstance())) {
                 destinationItems.put(stack.getItem(), stack.getCount() + destinationItems.getOrDefault(stack.getItem(), 0));
             }
-            //else destinationUniqueStacks.add(i);
         }
 
         // Second step: for each stack in invOrigin, if there is a matching item in invDestination, we should move it:
-        //List<Integer> slotsToMove = new ArrayList<>(numSlotsOrigin);
         boolean isPlayerInventory = (startingIndexOrigin > 0 && numSlotsOrigin == 36);
         for (int i = 0; i < numSlotsOrigin; i++) {
             stack = invOrigin.getItem(i);

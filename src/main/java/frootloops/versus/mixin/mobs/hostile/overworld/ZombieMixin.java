@@ -1,6 +1,5 @@
 package frootloops.versus.mixin.mobs.hostile.overworld;
 
-import frootloops.versus.mod.mobs.MobSpawning;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.*;
@@ -29,7 +28,6 @@ import org.spongepowered.asm.mixin.injection.ModifyConstant;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import java.util.UUID;
 
 @Mixin(Zombie.class)
 public abstract class ZombieMixin extends Monster {
@@ -62,17 +60,6 @@ public abstract class ZombieMixin extends Monster {
                         .add(Attributes.ATTACK_KNOCKBACK, 1.1)
                         .add(Attributes.SPAWN_REINFORCEMENTS_CHANCE));
     }
-
-    /*
-    @Override
-    public boolean canSpawn(WorldAccess world, SpawnReason spawnReason) {
-        if(spawnReason != SpawnReason.NATURAL) return super.canSpawn(world, spawnReason);
-        BlockPos pos = this.getBlockPos();
-        if(pos.getY() < -16) return false;
-        if(world.getLightLevel(LightType.SKY, pos) > 4) return false;
-        if(!world.getBlockState(pos.down()).isIn(MobSpawning.UNDEAD_OVERWORLD_SPAWNABLE)) return false;
-        return super.canSpawn(world, spawnReason);
-    }*/
 
     @Override
     public void pickUpItem(ServerLevel world, ItemEntity itemEntity) {

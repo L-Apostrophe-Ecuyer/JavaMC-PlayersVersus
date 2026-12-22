@@ -16,7 +16,6 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
 import org.spongepowered.asm.mixin.Shadow;
 
-import java.util.List;
 
 import static frootloops.versus.VersusModClient.*;
 
@@ -79,16 +78,8 @@ public abstract class AnimatedResultButtonMixin extends AbstractWidget {
 
         // THIRD STEP ----------------
         // Draw item or group:
-        //Recipe currentRecipe = this.currentRecipe().value();
         if(isGroupOfRecipes) {
             int offset = 4;
-            /*
-            if(!this.resultCollection.hasSingleOutput() && resultCollection.getAllRecipes().size() > 1){
-                context.drawItem(resultCollection.getAllRecipes().get(0).display().result().getFirst(null), this.getX() + 2, this.getY() + 2, 0, 10);
-                Identifier firstOverlayTextureID = isCraftable ? RECIPE_BOOK_CRAFTABLE_GROUP_OVERLAY : RECIPE_BOOK_UNCRAFTABLE_GROUP_OVERLAY;
-                context.drawGuiTexture(RenderLayer::getGuiTexturedOverlay,firstOverlayTextureID, this.getX(), this.getY(), this.width, this.height);
-                offset = 6;
-            }*/
             ItemStack itemStack = ((RecipeButton)((Object)this)).getDisplayStack();
             context.item(itemStack, this.getX() + offset, this.getY() + offset, 0);
             Identifier overlayTextureID = isCraftable ? RECIPE_BOOK_CRAFTABLE_GROUP_OVERLAY : RECIPE_BOOK_UNCRAFTABLE_GROUP_OVERLAY;

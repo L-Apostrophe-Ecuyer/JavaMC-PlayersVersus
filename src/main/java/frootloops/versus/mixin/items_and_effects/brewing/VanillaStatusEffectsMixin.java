@@ -15,8 +15,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(MobEffects.class)
 public abstract class VanillaStatusEffectsMixin {
 
-    //@Shadow public static final RegistryEntry<StatusEffect> FIRE_RESISTANCE = CustomStatusEffects.registerOverhauledVanillaEffect("fire_resistance", new FireResistanceEffect("fire_resistance"));
-
     @Inject(method = "register", at = @At("HEAD"), cancellable = true)
     private static void register(String id, MobEffect statusEffect, CallbackInfoReturnable<Holder<MobEffect>> cir) {
         if(id == "fire_resistance") cir.setReturnValue(CustomStatusEffects.registerOverhauledVanillaEffect("fire_resistance", new FireResistanceEffect("fire_resistance")));
