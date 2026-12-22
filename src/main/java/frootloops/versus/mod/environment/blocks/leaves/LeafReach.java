@@ -1,11 +1,11 @@
 package frootloops.versus.mod.environment.blocks.leaves;
 
 import frootloops.versus.mod.environment.CustomBlocks;
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
+import it.unimi.dsi.fastutil.longs.LongArrayList;
+import it.unimi.dsi.fastutil.longs.LongList;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.Map;
-import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
@@ -65,19 +65,22 @@ public final class LeafReach {
      * cut-off crown's leaves would otherwise count up a step a tick.
      */
     public static int searchDistance(LevelReader level, BlockPos start, Block leaves) {
-        Set<BlockPos> seen = new HashSet<>();
-        seen.add(start);
-        List<BlockPos> ring = List.of(start);
+        // Positions as numbers: every leaf of a felled tree searches, up to 377 blocks each
+        LongSet seen = new LongOpenHashSet(400);
+        seen.add(start.asLong());
+        LongList ring = LongList.of(start.asLong());
+        BlockPos.MutableBlockPos neighbour = new BlockPos.MutableBlockPos();
+        Direction[] directions = Direction.values();
         for (int distance = 1; distance <= 6 && !ring.isEmpty(); distance++) {
-            List<BlockPos> next = new ArrayList<>();
-            for (BlockPos pos : ring) {
-                for (Direction direction : Direction.values()) {
-                    BlockPos neighbour = pos.relative(direction);
-                    if (!seen.add(neighbour)) continue;
+            LongList next = new LongArrayList();
+            for (int i = 0; i < ring.size(); i++) {
+                for (Direction direction : directions) {
+                    neighbour.set(ring.getLong(i)).move(direction);
+                    if (!seen.add(neighbour.asLong())) continue;
                     if (!level.hasChunkAt(neighbour)) return UNKNOWN;
                     BlockState state = level.getBlockState(neighbour);
                     if (isOwnLog(leaves, state)) return distance;
-                    if (isOwnKind(leaves, state) && !state.getValue(LeavesBlock.PERSISTENT)) next.add(neighbour);
+                    if (isOwnKind(leaves, state) && !state.getValue(LeavesBlock.PERSISTENT)) next.add(neighbour.asLong());
                 }
             }
             ring = next;
