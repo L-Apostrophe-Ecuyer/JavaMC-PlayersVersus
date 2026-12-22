@@ -14,8 +14,7 @@ unreferenced: src/main/resources/assets/players-versus/textures/entity/zombie_wo
 
 # Overrides vanilla's renames left behind (it moved the files; the mod's copies apply to nothing): kept for the owner
 # to move to vanilla's new paths, which would change how the game looks. Working in 1.21.9: the entity textures moved
-# to entity/<mob>/..., trims to the items atlas and palettes/trim/. trial_chamber_copper_bulb_degradation was always
-# vanilla's trial_chambers_...
+# to entity/<mob>/..., trims to the items atlas and palettes/trim/.
 unreferenced: src/main/resources/assets/minecraft/atlases/armor_trims.json is named nowhere
 unreferenced: src/main/resources/assets/minecraft/textures/entity/phantom.png is named nowhere
 unreferenced: src/main/resources/assets/minecraft/textures/entity/phantom_eyes.png is named nowhere
@@ -24,7 +23,6 @@ unreferenced: src/main/resources/assets/minecraft/textures/entity/spider_eyes.pn
 unreferenced: src/main/resources/assets/minecraft/textures/entity/witch.png is named nowhere
 unreferenced: src/main/resources/assets/minecraft/textures/trims/color_palettes/copper_darker.png is named nowhere
 unreferenced: src/main/resources/assets/minecraft/textures/trims/color_palettes/copper_darker_exposed.png is named nowhere
-unreferenced: src/main/resources/data/minecraft/worldgen/processor_list/trial_chamber_copper_bulb_degradation.json is named nowhere
 
 # Structures built by hand in the game and not yet in a pool: the owner's, and not rebuildable from the repository.
 # chamber_cold.json names chamber_icicles_1 twice, where the second was probably meant to be chamber_icicles_2.

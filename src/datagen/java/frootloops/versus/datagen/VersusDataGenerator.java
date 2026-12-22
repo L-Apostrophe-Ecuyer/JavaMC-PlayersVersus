@@ -16,6 +16,7 @@ public class VersusDataGenerator implements DataGeneratorEntrypoint {
         pack.addProvider(VersusFeatures::new);
         pack.addProvider(VersusPlacedFeatures::new);
         pack.addProvider(VersusEnchantments::new);
+        pack.addProvider(VersusStructures::new);
         VersusLoot.addTo(pack);
     }
 
@@ -24,5 +25,9 @@ public class VersusDataGenerator implements DataGeneratorEntrypoint {
         registries.add(Registries.FEATURE, VersusFeatures::bootstrap);
         registries.add(Registries.PLACED_FEATURE, VersusPlacedFeatures::bootstrap);
         registries.add(Registries.ENCHANTMENT, VersusEnchantments::bootstrap);
+        registries.add(Registries.PROCESSOR_LIST, VersusStructures::processorLists);
+        registries.add(Registries.TEMPLATE_POOL, VersusStructures::pools);
+        registries.add(Registries.STRUCTURE, VersusStructures::structures);
+        registries.add(Registries.BIOME, VersusStructures::biomes);
     }
 }
