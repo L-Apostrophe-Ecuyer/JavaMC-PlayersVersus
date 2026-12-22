@@ -5,14 +5,12 @@
 # --- unreferenced ---
 
 # Ids the Java builds at run time: the blight's and the watchling's grey steps (PaleSight), the angry brows per model
-# (AngryBrowsLayer), the wolves' looks (texture(name) in PaleWolfEntity and ZombieWolfEntity), and the trades'
-# enchantment providers (TradeKeys.provider adds "trades/")
+# (AngryBrowsLayer), and the wolves' looks (texture(name) in PaleWolfEntity and ZombieWolfEntity)
 unreferenced: src/main/resources/assets/players-versus/post_effect/blight_*.json is named nowhere
 unreferenced: src/main/resources/assets/players-versus/post_effect/watchling_*.json is named nowhere
 unreferenced: src/main/resources/assets/players-versus/textures/entity/angry_brows/*.png is named nowhere
 unreferenced: src/main/resources/assets/players-versus/textures/entity/pale_wolf*.png is named nowhere
 unreferenced: src/main/resources/assets/players-versus/textures/entity/zombie_wolf*.png is named nowhere
-unreferenced: src/main/resources/data/minecraft/enchantment_provider/trades/*_armorer_*.json is named nowhere
 
 # Overrides vanilla's renames left behind (it moved the files; the mod's copies apply to nothing): kept for the owner
 # to move to vanilla's new paths, which would change how the game looks. Working in 1.21.9: the entity textures moved
@@ -36,9 +34,6 @@ unreferenced: src/main/resources/data/players-versus/structure/trial_tower/chamb
 unreferenced: src/main/resources/data/players-versus/structure/trial_tower/tower_illager_1.nbt is named nowhere
 
 # --- duplicates ---
-
-# Stage 2 (P2): the trades' enchantment providers are one enchantment at level 1 each, written by the data generator
-duplicates: src/main/resources/data/minecraft/enchantment_provider/trades/*
 
 # Structure pieces saved in a world name their template: a structure half generated in an existing world would lose
 # the piece if one twin went

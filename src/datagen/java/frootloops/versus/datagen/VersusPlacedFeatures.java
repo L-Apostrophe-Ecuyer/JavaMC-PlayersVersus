@@ -190,29 +190,11 @@ public class VersusPlacedFeatures extends FabricDynamicRegistryProvider {
                 biome(), CountPlacement.of(16), OffsetPlacement.of(UniformInt.of(-3, 3), UniformInt.of(-1, 1)),
                 BlockPredicateFilter.forPredicate(allOf(matchesBlocks(Blocks.AIR), matchesBlocks(new Vec3i(0, -1, 0), List.of(Blocks.GRASS_BLOCK)))));
         place("patch_sugar_cane", "sugar_cane", RarityFilter.onAverageOnceEvery(8), spread(), HEIGHTMAP, biome(), CountPlacement.of(20),
-                OffsetPlacement.ofTriangle(4, 0),
-                BlockPredicateFilter.forPredicate(allOf(matchesTag(BlockTags.AIR), wouldSurvive(Blocks.SUGAR_CANE),
-                        anyOf(matchesFluids(new Vec3i(1, -1, 0), List.of(Fluids.WATER), StatePropertiesPredicate.EMPTY),
-                                matchesFluids(new Vec3i(-1, -1, 0), List.of(Fluids.WATER), StatePropertiesPredicate.EMPTY),
-                                matchesFluids(new Vec3i(0, -1, 1), List.of(Fluids.WATER), StatePropertiesPredicate.EMPTY),
-                                matchesFluids(new Vec3i(0, -1, -1), List.of(Fluids.WATER), StatePropertiesPredicate.EMPTY),
-                                matchesBlocks(new Vec3i(0, -1, 0), List.of(block("pv:brown_mud"), Blocks.MUD, Blocks.CLAY))))));
+                OffsetPlacement.ofTriangle(4, 0), sugarCaneSpot());
         place("patch_sugar_cane_dark", "sugar_cane", RarityFilter.onAverageOnceEvery(3), spread(), HEIGHTMAP, biome(), CountPlacement.of(20),
-                OffsetPlacement.ofTriangle(4, 0),
-                BlockPredicateFilter.forPredicate(allOf(matchesTag(BlockTags.AIR), wouldSurvive(Blocks.SUGAR_CANE),
-                        anyOf(matchesFluids(new Vec3i(1, -1, 0), List.of(Fluids.WATER), StatePropertiesPredicate.EMPTY),
-                                matchesFluids(new Vec3i(-1, -1, 0), List.of(Fluids.WATER), StatePropertiesPredicate.EMPTY),
-                                matchesFluids(new Vec3i(0, -1, 1), List.of(Fluids.WATER), StatePropertiesPredicate.EMPTY),
-                                matchesFluids(new Vec3i(0, -1, -1), List.of(Fluids.WATER), StatePropertiesPredicate.EMPTY),
-                                matchesBlocks(new Vec3i(0, -1, 0), List.of(block("pv:brown_mud"), Blocks.MUD, Blocks.CLAY))))));
+                OffsetPlacement.ofTriangle(4, 0), sugarCaneSpot());
         place("patch_sugar_cane_savanna", "sugar_cane", RarityFilter.onAverageOnceEvery(3), spread(), HEIGHTMAP, biome(), CountPlacement.of(20),
-                OffsetPlacement.ofTriangle(4, 0),
-                BlockPredicateFilter.forPredicate(allOf(matchesTag(BlockTags.AIR), wouldSurvive(Blocks.SUGAR_CANE),
-                        anyOf(matchesFluids(new Vec3i(1, -1, 0), List.of(Fluids.WATER), StatePropertiesPredicate.EMPTY),
-                                matchesFluids(new Vec3i(-1, -1, 0), List.of(Fluids.WATER), StatePropertiesPredicate.EMPTY),
-                                matchesFluids(new Vec3i(0, -1, 1), List.of(Fluids.WATER), StatePropertiesPredicate.EMPTY),
-                                matchesFluids(new Vec3i(0, -1, -1), List.of(Fluids.WATER), StatePropertiesPredicate.EMPTY),
-                                matchesBlocks(new Vec3i(0, -1, 0), List.of(block("pv:brown_mud"), Blocks.MUD, Blocks.CLAY))))));
+                OffsetPlacement.ofTriangle(4, 0), sugarCaneSpot());
         place("red_mushroom_nether", "pv:crimson_fungus_patch", RarityFilter.onAverageOnceEvery(2), spread(), FULL_RANGE,
                 EnvironmentScanPlacement.scanningFor(Direction.DOWN, solid(), matchesBlocks(Blocks.AIR), 12), OffsetPlacement.of(0, 1, 0), biome());
         place("red_mushroom_normal", "red_mushroom", CountPlacement.of(0));
@@ -358,25 +340,13 @@ public class VersusPlacedFeatures extends FabricDynamicRegistryProvider {
                 EnvironmentScanPlacement.scanningFor(Direction.DOWN, allOf(not(matchesBlocks(Blocks.AIR)), insideWorld(new Vec3i(0, -12, 0))), 16));
         place("pv:mud_pool_with_wheat", NoiseThresholdCountPlacement.of(-0.8, 5, 10), spread(), HEIGHTMAP_WORLD_SURFACE);
         place("pv:mushroom_fields_brown_mushrooms", "brown_mushroom", RarityFilter.onAverageOnceEvery(2), spread(), HEIGHTMAP, biome(),
-                CountPlacement.of(48), OffsetPlacement.ofTriangle(7, 3),
-                BlockPredicateFilter.forPredicate(allOf(matchesTag(BlockTags.AIR),
-                        anyOf(belowHeightmap(Heightmap.Types.MOTION_BLOCKING),
-                                matchesTag(new Vec3i(0, -1, 0), BlockTags.OVERRIDES_MUSHROOM_LIGHT_REQUIREMENT)))));
+                CountPlacement.of(48), OffsetPlacement.ofTriangle(7, 3), mushroomSpot());
         place("pv:mushroom_fields_red_mushrooms", "red_mushroom", RarityFilter.onAverageOnceEvery(2), spread(), HEIGHTMAP, biome(),
-                CountPlacement.of(48), OffsetPlacement.ofTriangle(7, 3),
-                BlockPredicateFilter.forPredicate(allOf(matchesTag(BlockTags.AIR),
-                        anyOf(belowHeightmap(Heightmap.Types.MOTION_BLOCKING),
-                                matchesTag(new Vec3i(0, -1, 0), BlockTags.OVERRIDES_MUSHROOM_LIGHT_REQUIREMENT)))));
+                CountPlacement.of(48), OffsetPlacement.ofTriangle(7, 3), mushroomSpot());
         place("pv:pale_moss_patch", CountPlacement.of(1), spread(), HEIGHTMAP_NO_LEAVES, biome());
         place("pv:patch_grass_mountainside", "grass", CountPlacement.of(25), spread(), HEIGHTMAP_WORLD_SURFACE, biome());
         place("pv:patch_sugar_cane_oasis", "sugar_cane", CountPlacement.of(2), spread(), HEIGHTMAP, biome(), CountPlacement.of(20),
-                OffsetPlacement.ofTriangle(4, 0),
-                BlockPredicateFilter.forPredicate(allOf(matchesTag(BlockTags.AIR), wouldSurvive(Blocks.SUGAR_CANE),
-                        anyOf(matchesFluids(new Vec3i(1, -1, 0), List.of(Fluids.WATER), StatePropertiesPredicate.EMPTY),
-                                matchesFluids(new Vec3i(-1, -1, 0), List.of(Fluids.WATER), StatePropertiesPredicate.EMPTY),
-                                matchesFluids(new Vec3i(0, -1, 1), List.of(Fluids.WATER), StatePropertiesPredicate.EMPTY),
-                                matchesFluids(new Vec3i(0, -1, -1), List.of(Fluids.WATER), StatePropertiesPredicate.EMPTY),
-                                matchesBlocks(new Vec3i(0, -1, 0), List.of(block("pv:brown_mud"), Blocks.MUD, Blocks.CLAY))))));
+                OffsetPlacement.ofTriangle(4, 0), sugarCaneSpot());
         place("pv:snow_piles", NoiseBasedCountPlacement.of(64, 48.0, -0.2), spread(), HEIGHTMAP_WORLD_SURFACE, biome());
         place("pv:sparse_dappled_vegetation", NoiseBasedCountPlacement.of(20, 8.0, 0.05), spread(), SurfaceWaterDepthFilter.forMaxDepth(0),
                 HEIGHTMAP_OCEAN_FLOOR, BlockPredicateFilter.forPredicate(wouldSurvive(Blocks.POPLAR_SAPLING)), biome());
@@ -415,6 +385,22 @@ public class VersusPlacedFeatures extends FabricDynamicRegistryProvider {
 
     private void place(String id, Holder<Feature> feature, PlacementModifier... placement) {
         entries.add(ResourceKey.create(Registries.PLACED_FEATURE, id(id)), new PlacedFeature(feature, List.of(placement)));
+    }
+
+    /** Where sugar cane grows: open air on a block beside water, or on mud or clay. */
+    private static PlacementModifier sugarCaneSpot() {
+        return BlockPredicateFilter.forPredicate(allOf(matchesTag(BlockTags.AIR), wouldSurvive(Blocks.SUGAR_CANE),
+                anyOf(matchesFluids(new Vec3i(1, -1, 0), List.of(Fluids.WATER), StatePropertiesPredicate.EMPTY),
+                        matchesFluids(new Vec3i(-1, -1, 0), List.of(Fluids.WATER), StatePropertiesPredicate.EMPTY),
+                        matchesFluids(new Vec3i(0, -1, 1), List.of(Fluids.WATER), StatePropertiesPredicate.EMPTY),
+                        matchesFluids(new Vec3i(0, -1, -1), List.of(Fluids.WATER), StatePropertiesPredicate.EMPTY),
+                        matchesBlocks(new Vec3i(0, -1, 0), List.of(block("pv:brown_mud"), Blocks.MUD, Blocks.CLAY)))));
+    }
+
+    /** Where a mushroom grows in the mushroom fields: open air under cover, or on a block that lets it ignore the light. */
+    private static PlacementModifier mushroomSpot() {
+        return BlockPredicateFilter.forPredicate(allOf(matchesTag(BlockTags.AIR), anyOf(belowHeightmap(Heightmap.Types.MOTION_BLOCKING),
+                matchesTag(new Vec3i(0, -1, 0), BlockTags.OVERRIDES_MUSHROOM_LIGHT_REQUIREMENT))));
     }
 
     /** One of the mod's block tags ("pv:..."). */

@@ -14,10 +14,12 @@ public class VersusDataGenerator implements DataGeneratorEntrypoint {
         pack.addProvider(VersusBlockLoot::new);
         pack.addProvider(VersusModels::new);
         pack.addProvider(VersusPlacedFeatures::new);
+        pack.addProvider(VersusEnchantments::new);
     }
 
     @Override
     public void buildRegistry(RegistrySetBuilder registries) {
         registries.add(Registries.FEATURE, VersusPlacedFeatures::modFeatures);
+        registries.add(Registries.ENCHANTMENT, VersusEnchantments::bootstrap);
     }
 }
