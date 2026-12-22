@@ -65,60 +65,58 @@ public class SortedBlockItemList extends SortedItemList {
 
     @Override
     public int trySortedInsert(ItemSlot newSlot) {
-
         // First try, if the item is ranked in the map:
         int indexInMap = this.blockIndexMap != null ? this.blockIndexMap.getOrDefault(newSlot.stack().getItem(), -1) : -1;
-        if(indexInMap != -1) {
-            int otherValueInMap;
-            for(int i = 0; i < this.size(); i++) {
-
-                // If the item currently in the list isn't ranked as well in the map, then insert before:
-                otherValueInMap = this.blockIndexMap == null ? Integer.MAX_VALUE : this.blockIndexMap.getOrDefault(slots.get(i).stack().getItem(), Integer.MAX_VALUE);
-                if(indexInMap <= otherValueInMap) {
-                    slots.add(i, newSlot);
-                    return i;
-                }
-            }
-            slots.add(newSlot);
-            return this.size() - 1;
-        }
+        if(indexInMap != -1) return this.insertRanked(newSlot, indexInMap);
 
         // Second try, if block and matches the required BlockTag or BlockSound
-        if(newSlot.stack().getItem() instanceof BlockItem blockItem) {
-            Block block = blockItem.getBlock();
+        if(!(newSlot.stack().getItem() instanceof BlockItem blockItem)) return -1;
+        Block block = blockItem.getBlock();
 
-            // Check if block meets hardness requirements:
-            if(block.defaultDestroyTime() < minHardness || block.defaultDestroyTime() > maxHardness) return -1;
+        // Check if block meets hardness requirements, and is valid for this group:
+        if(block.defaultDestroyTime() < minHardness || block.defaultDestroyTime() > maxHardness) return -1;
+        if(!this.belongs(block)) return -1;
 
-            // Check if block is valid for this group:
-            boolean isInBlockTag = (this.blockTagKey != null && block.defaultBlockState().is(this.blockTagKey));
-            boolean isInSoundGroup = (this.blockSoundGroup != null && BlockSounds.is(block.defaultBlockState(), this.blockSoundGroup));
-            if(!isInBlockTag && !isInSoundGroup && indexInMap == -1) return -1;
+        // Special case: Gravel is both pickaxe mineable and shovel mineable. Privilege should go to shovels:
+        if(block == Blocks.GRAVEL && this.size() == 0 && this.blockTagKey == BlockTags.MINEABLE_WITH_PICKAXE) return -1;
 
-            // Special case: Gravel is both pickaxe mineable and shovel mineable. Privilege should go to shovels:
-            if(block == Blocks.GRAVEL && this.size() == 0 && indexInMap == -1 && this.blockTagKey == BlockTags.MINEABLE_WITH_PICKAXE) return -1;
-
-            // Insert and return true:
-            int indexMapEnd = 0, otherValueInMap;
-            for(int i = 0; i < this.size(); i++) {
-
-                // Increment indexMapEnd if the other block is in the map:
-                otherValueInMap = this.blockIndexMap == null ? Integer.MAX_VALUE : this.blockIndexMap.getOrDefault(slots.get(i).stack().getItem(), Integer.MAX_VALUE);
-                if(otherValueInMap != Integer.MAX_VALUE) {
-                    indexMapEnd = i;
-                    continue;
-                }
-
-                // If the item currently in the list somehow isn't in the block tag, then insert before:
-                Item otherItem = slots.get(i).stack().getItem();
-                if(!(otherItem instanceof BlockItem otherBlockItem) || ((this.blockTagKey == null || !otherBlockItem.getBlock().defaultBlockState().is(this.blockTagKey)) && !(this.blockSoundGroup != null && BlockSounds.is(otherBlockItem.getBlock().defaultBlockState(), this.blockSoundGroup)))) {
-                    this.addBetween(newSlot, indexMapEnd, i);
-                    return i;
-                }
+        // Insert after the ranked blocks, before any that doesn't belong:
+        int indexMapEnd = 0;
+        for(int i = 0; i < this.size(); i++) {
+            // Increment indexMapEnd if the other block is in the map:
+            if(this.rankOf(slots.get(i)) != Integer.MAX_VALUE) {
+                indexMapEnd = i;
+                continue;
             }
-            return this.addBetween(newSlot, indexMapEnd, this.size());
+            // If the item currently in the list somehow isn't in the block tag, then insert before:
+            if(!(slots.get(i).stack().getItem() instanceof BlockItem otherBlockItem && this.belongs(otherBlockItem.getBlock()))) {
+                this.addBetween(newSlot, indexMapEnd, i);
+                return i;
+            }
         }
-        return -1;
+        return this.addBetween(newSlot, indexMapEnd, this.size());
+    }
+
+    /** A ranked block goes before the first block ranked no better. */
+    private int insertRanked(ItemSlot newSlot, int indexInMap) {
+        for(int i = 0; i < this.size(); i++) {
+            // If the item currently in the list isn't ranked as well in the map, then insert before:
+            if(indexInMap <= this.rankOf(slots.get(i))) {
+                slots.add(i, newSlot);
+                return i;
+            }
+        }
+        slots.add(newSlot);
+        return this.size() - 1;
+    }
+
+    private int rankOf(ItemSlot slot) {
+        return this.blockIndexMap == null ? Integer.MAX_VALUE : this.blockIndexMap.getOrDefault(slot.stack().getItem(), Integer.MAX_VALUE);
+    }
+
+    /** In this list's block tag or sound group. */
+    private boolean belongs(Block block) {
+        return (this.blockTagKey != null && block.defaultBlockState().is(this.blockTagKey)) || (this.blockSoundGroup != null && BlockSounds.is(block.defaultBlockState(), this.blockSoundGroup));
     }
 
     @Override

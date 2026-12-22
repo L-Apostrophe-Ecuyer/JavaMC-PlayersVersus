@@ -127,107 +127,110 @@ public final class InventorySorter {
         // Step 4: Finally, place sorted item groups into an inventory output
         SortingDebug.log(() -> "[ INVENTORY SORTING ] ---- STARTING TO INPUT INTO INVENTORY -----");
         SortedInventoryOutput inventoryOutput = new SortedInventoryOutput(numRows, numEmptySlots, orderedGroups.size(), isPlayerInventory);
-        List<ItemSlot> slotsTaken = new ArrayList<>(), slotsToAdd = new ArrayList<>();
-
-
-
-        // Case 4.1 - One Row Per List
-        // If each individual sublist can have their own row, then do the work to split them:
-        if(!isPlayerInventory) {
-            int numRowsForEachList = 0;
-            for(SortingGroup group : orderedGroups) numRowsForEachList += group.getMaxNumRows();
-            if(numRowsForEachList <= numRows) {
-                SortingDebug.log(() -> "              -> TRIVIAL PLACEMENT!! Placing each list into a row");
-                for (SortingGroup group : orderedGroups) {
-                    while(group.size() > 0) {
-                        inventoryOutput.goToNextAvailableRow();
-                        inventoryOutput.addAll(group.takeNextList(), true, true);
-                    }
-                }
-                return inventoryOutput.getInvSlots();
-            }
-        }
-
-        // Case 4.2 - One Row Per Group
-        // If each group can have their own row, then best case scenario:
-        if(orderedGroups.size() <= numRows && (!isPlayerInventory || numItems <= PLAYER_NUM_ITEMS_FOR_SMALL_INVENTORY)) {
-            int actualNumRowsInGroups = orderedGroups.size() + orderedGroups.stream().mapToInt(g -> (g.size() - 1)/9).sum();
-            SortingDebug.log(() -> "              -> Actual number of rows in groups is " + actualNumRowsInGroups + ", the inventory has " + numRows);
-            if(actualNumRowsInGroups <= numRows) {
-                SortingDebug.log(() -> "              -> TRIVIAL PLACEMENT!! Placing each group into a row :D");
-                for (SortingGroup group : orderedGroups) {
-                    inventoryOutput.goToNextAvailableRow();
-                    inventoryOutput.addAll(group.takeAllItems(), true, false);
-                }
-                return inventoryOutput.getInvSlots();
-            }
-        }
+        if(!isPlayerInventory && placeOneListPerRow(orderedGroups, inventoryOutput, numRows)) return inventoryOutput.getInvSlots();
+        if(orderedGroups.size() <= numRows && (!isPlayerInventory || numItems <= PLAYER_NUM_ITEMS_FOR_SMALL_INVENTORY) && placeOneGroupPerRow(orderedGroups, inventoryOutput, numRows))
+            return inventoryOutput.getInvSlots();
 
         // This is the tough part.
         // Otherwise, some groups may start at one row and end at another. We need to be smarter of how to place groups in each row:
         for(SortingGroup group : orderedGroups) {
             if(group.size() == 0) continue;
             SortingDebug.log(() -> "\n[ INVENTORY SORTING ] Inserting items of " + group.GROUP_NAME + " (Size " + group.size() + ")...");
-
-            // Try to break down the rest of the rows into sorted lists:
-            int numIterations = 0;
-            boolean wasSuccessful;
-            boolean hasAddedItems = false;
-            while(group.size() > 0) {
-
-                int numItemsToPlace = group.getNextListSize();
-                int numSlotsInRow = inventoryOutput.getNumSlotsForNextBatch(numItemsToPlace, !hasAddedItems);
-                slotsTaken = group.takeFirstSlots(numSlotsInRow, false);
-                if(SortingDebug.ENABLED) VersusMod.MOD_LOGGER.info("              -> Next list size is " + numItemsToPlace + ", numSlotsInRow is "+ numSlotsInRow + ". Current group size is " + group.size());
-
-                if(!slotsTaken.isEmpty()) {
-                    if(SortingDebug.ENABLED) VersusMod.MOD_LOGGER.info("              -> " + group.GROUP_NAME + " - Took exactly " + slotsTaken.size() + " slots, with splitUpGroups = false");
-                    slotsToAdd.addAll(slotsTaken);
-                }
-                else if(!isPlayerInventory && inventoryOutput.numGroupsToPlace == 1 && group.getMaxNumRows() < inventoryOutput.getNumEmptyRowsLeft()) {
-                    SortingDebug.log(() -> "              -> " + group.GROUP_NAME + " - Taking each sublist of group to split into rows");
-                    while(group.size() > 0) {
-                        slotsToAdd.addAll(group.takeNextList());
-                        wasSuccessful = inventoryOutput.addAll(slotsToAdd, !hasAddedItems, true);
-                        slotsToAdd.clear();
-                        hasAddedItems = true;
-                        if(!wasSuccessful) return null;
-                    }
-                }
-                else {
-                    slotsTaken = group.tryTakingExactNumSlots(numSlotsInRow, !hasAddedItems, false);
-                    if(!slotsTaken.isEmpty()) {
-                        slotsToAdd.addAll(slotsTaken);
-                        if(SortingDebug.ENABLED) VersusMod.MOD_LOGGER.info("              -> " + group.GROUP_NAME + " - Took exactly " + slotsTaken.size() + " slots, with splitUpGroups = false");
-                    }
-                    else {
-                        if(numSlotsInRow > 1) slotsTaken = group.takeFirstSlots(numSlotsInRow, false);
-                        if(!slotsTaken.isEmpty()) {
-                            slotsToAdd.addAll(slotsTaken);
-                            if(SortingDebug.ENABLED) VersusMod.MOD_LOGGER.info("              -> " + group.GROUP_NAME + " - Took a bit less, " + slotsTaken.size() + " slots, with splitUpGroups = false");
-                        }
-                        else if(group.size() > 0){
-                            slotsTaken = group.takeFirstSlots(numSlotsInRow, true);
-                            if(slotsTaken.isEmpty()) VersusMod.MOD_LOGGER.error("[ ITEM SORTING ERROR ] " + group.GROUP_NAME + " - Tried to take " + numSlotsInRow + " slots, with splitUpGroups = true, but received nothing. Group: " + group);
-                            else if(SortingDebug.ENABLED) VersusMod.MOD_LOGGER.info("                 " + group.GROUP_NAME + " - Took " + slotsTaken.size() + " slots, with splitUpGroups = true");
-                            slotsToAdd.addAll(slotsTaken);
-                        }
-                    }
-                }
-                wasSuccessful = inventoryOutput.addAll(slotsToAdd, !hasAddedItems, true);
-                slotsToAdd.clear();
-                hasAddedItems = true;
-                if(!wasSuccessful) return null;
-
-                numIterations++;
-                if(numIterations > 30) {
-                    VersusMod.MOD_LOGGER.error("[ ITEM SORTING ERROR ] " + group.GROUP_NAME + " - Unable to extract all items, still has " + group.size() + ":\n" + group + "\n           SlotsTaken size: " + slotsTaken.size() + "\n           Row/Column Inventory: (" + inventoryOutput.getCurrentRow() + ", " + inventoryOutput.getCurrentCol() + ")");
-                    return null;
-                }
-            }
+            if(!placeGroup(group, inventoryOutput, isPlayerInventory)) return null;
             inventoryOutput.markGroupAsDone();
         }
         return inventoryOutput.getInvSlots();
+    }
+
+    /** Case 4.1: if each list of each group can have its own row, each gets one. */
+    private static boolean placeOneListPerRow(List<SortingGroup> orderedGroups, SortedInventoryOutput inventoryOutput, int numRows) {
+        int numRowsForEachList = 0;
+        for(SortingGroup group : orderedGroups) numRowsForEachList += group.getMaxNumRows();
+        if(numRowsForEachList > numRows) return false;
+        SortingDebug.log(() -> "              -> TRIVIAL PLACEMENT!! Placing each list into a row");
+        for (SortingGroup group : orderedGroups) {
+            while(group.size() > 0) {
+                inventoryOutput.goToNextAvailableRow();
+                inventoryOutput.addAll(group.takeNextList(), true, true);
+            }
+        }
+        return true;
+    }
+
+    /** Case 4.2: if each group can have its own row(s), the best case. */
+    private static boolean placeOneGroupPerRow(List<SortingGroup> orderedGroups, SortedInventoryOutput inventoryOutput, int numRows) {
+        int actualNumRowsInGroups = orderedGroups.size() + orderedGroups.stream().mapToInt(g -> (g.size() - 1)/9).sum();
+        SortingDebug.log(() -> "              -> Actual number of rows in groups is " + actualNumRowsInGroups + ", the inventory has " + numRows);
+        if(actualNumRowsInGroups > numRows) return false;
+        SortingDebug.log(() -> "              -> TRIVIAL PLACEMENT!! Placing each group into a row :D");
+        for (SortingGroup group : orderedGroups) {
+            inventoryOutput.goToNextAvailableRow();
+            inventoryOutput.addAll(group.takeAllItems(), true, false);
+        }
+        return true;
+    }
+
+    /** Places a group row by row, breaking it into lists where it can; false when it doesn't fit. */
+    private static boolean placeGroup(SortingGroup group, SortedInventoryOutput inventoryOutput, boolean isPlayerInventory) {
+        List<ItemSlot> slotsTaken, slotsToAdd = new ArrayList<>();
+        int numIterations = 0;
+        boolean wasSuccessful;
+        boolean hasAddedItems = false;
+        while(group.size() > 0) {
+            int numItemsToPlace = group.getNextListSize();
+            int numSlotsInRow = inventoryOutput.getNumSlotsForNextBatch(numItemsToPlace, !hasAddedItems);
+            slotsTaken = group.takeFirstSlots(numSlotsInRow, false);
+            if(SortingDebug.ENABLED) VersusMod.MOD_LOGGER.info("              -> Next list size is " + numItemsToPlace + ", numSlotsInRow is "+ numSlotsInRow + ". Current group size is " + group.size());
+
+            if(!slotsTaken.isEmpty()) {
+                if(SortingDebug.ENABLED) VersusMod.MOD_LOGGER.info("              -> " + group.GROUP_NAME + " - Took exactly " + slotsTaken.size() + " slots, with splitUpGroups = false");
+                slotsToAdd.addAll(slotsTaken);
+            }
+            else if(!isPlayerInventory && inventoryOutput.numGroupsToPlace == 1 && group.getMaxNumRows() < inventoryOutput.getNumEmptyRowsLeft()) {
+                SortingDebug.log(() -> "              -> " + group.GROUP_NAME + " - Taking each sublist of group to split into rows");
+                while(group.size() > 0) {
+                    slotsToAdd.addAll(group.takeNextList());
+                    wasSuccessful = inventoryOutput.addAll(slotsToAdd, !hasAddedItems, true);
+                    slotsToAdd.clear();
+                    hasAddedItems = true;
+                    if(!wasSuccessful) return false;
+                }
+            }
+            else {
+                slotsTaken = takeSlotsForRow(group, numSlotsInRow, hasAddedItems);
+                slotsToAdd.addAll(slotsTaken);
+            }
+            wasSuccessful = inventoryOutput.addAll(slotsToAdd, !hasAddedItems, true);
+            slotsToAdd.clear();
+            hasAddedItems = true;
+            if(!wasSuccessful) return false;
+
+            numIterations++;
+            if(numIterations > 30) {
+                VersusMod.MOD_LOGGER.error("[ ITEM SORTING ERROR ] " + group.GROUP_NAME + " - Unable to extract all items, still has " + group.size() + ":\n" + group + "\n           SlotsTaken size: " + slotsTaken.size() + "\n           Row/Column Inventory: (" + inventoryOutput.getCurrentRow() + ", " + inventoryOutput.getCurrentCol() + ")");
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** A row's worth of a group: exactly what fits, else a little less, else split up. */
+    private static List<ItemSlot> takeSlotsForRow(SortingGroup group, int numSlotsInRow, boolean hasAddedItems) {
+        List<ItemSlot> slotsTaken = group.tryTakingExactNumSlots(numSlotsInRow, !hasAddedItems, false);
+        if(!slotsTaken.isEmpty()) {
+            if(SortingDebug.ENABLED) VersusMod.MOD_LOGGER.info("              -> " + group.GROUP_NAME + " - Took exactly " + slotsTaken.size() + " slots, with splitUpGroups = false");
+            return slotsTaken;
+        }
+        if(numSlotsInRow > 1) slotsTaken = group.takeFirstSlots(numSlotsInRow, false);
+        if(!slotsTaken.isEmpty()) {
+            if(SortingDebug.ENABLED) VersusMod.MOD_LOGGER.info("              -> " + group.GROUP_NAME + " - Took a bit less, " + slotsTaken.size() + " slots, with splitUpGroups = false");
+        }
+        else if(group.size() > 0){
+            slotsTaken = group.takeFirstSlots(numSlotsInRow, true);
+            if(slotsTaken.isEmpty()) VersusMod.MOD_LOGGER.error("[ ITEM SORTING ERROR ] " + group.GROUP_NAME + " - Tried to take " + numSlotsInRow + " slots, with splitUpGroups = true, but received nothing. Group: " + group);
+            else if(SortingDebug.ENABLED) VersusMod.MOD_LOGGER.info("                 " + group.GROUP_NAME + " - Took " + slotsTaken.size() + " slots, with splitUpGroups = true");
+        }
+        return slotsTaken;
     }
 
 
@@ -336,8 +339,17 @@ public final class InventorySorter {
      * rows within each group.
      */
     private void cleanUpGroups() {
+        this.mergeSimilarGroups();
+        if (situation.playerInventory()) this.cleanUpPlayerToolGroups();
+        else this.cleanUpContainerToolGroups();
+        this.cleanUpMisc();
 
-        // Step 1: Merge similar groups depending on inventory composition:
+        // Step 3: Try merging groups' lists into rows, if possible
+        for (SortingGroup group : groups.all()) group.tryFormingRows();
+    }
+
+    /** Step 1: Merge similar groups depending on inventory composition. */
+    private void mergeSimilarGroups() {
         if (groups.redstone.size() > 0 && lists.REDSTONE_RAW.size() > 0) {
             groups.redstone.addSlots(lists.REDSTONE_RAW.takeAll());
         }
@@ -361,36 +373,34 @@ public final class InventorySorter {
         if (groups.brewing.size() > 0 && groups.world.size() > 0) {
             if(!tryCombiningTwoGroups(groups.brewing, groups.world) && groups.brewing.size() <= 2 && groups.world.size() <= 7) groups.world.mergeWithOtherGroup(groups.brewing);
         }
+    }
 
-        // Step 2: Clean up tool groups and merge them:
-        if (situation.playerInventory()) {
-            this.cleanUpToolGroup(groups.shears, groups.hoes, groups.world);
-            this.cleanUpToolGroup(groups.hoes, groups.shears, groups.shovels);
-            this.cleanUpToolGroup(groups.shovels, groups.hoes, groups.shears);
-            this.cleanUpToolGroup(groups.pickaxes, groups.axes, groups.shovels, groups.consumables);
-            this.cleanUpToolGroup(groups.axes, groups.pickaxes, groups.combat, groups.consumables);
-            if(lists.REDSTONE_COMPONENTS.size() > 2) this.giveExtraToolsFromAndTo(groups.pickaxes, groups.redstone);
-            else if(lists.REDSTONE_COMPONENTS.size() > 0) tryCombiningTwoGroups(groups.pickaxes, groups.redstone);
-            if(lists.SHULKER_BOXES.size() > 1 && !tryCombiningTwoGroups(groups.pickaxes, groups.containers)) this.giveExtraToolsFromAndTo(groups.pickaxes, groups.containers);
-            if(lists.ORE_BLOCKS.size() > 2  && !tryCombiningTwoGroups(groups.pickaxes, groups.rareMinerals)) this.giveExtraToolsFromAndTo(groups.pickaxes, groups.rareMinerals);
-            this.giveExtraToolsFromAndTo(groups.combat, groups.consumables);
-            this.giveExtraToolsFromAndTo(groups.axes, groups.combat, groups.consumables);
-            this.giveExtraToolsFromAndTo(groups.shovels, groups.pickaxes);
-        }
-        else {
-            this.cleanUpToolGroup(groups.shears, groups.hoes, groups.world, groups.shovels);
-            this.cleanUpToolGroup(groups.hoes, groups.shears, groups.shovels, groups.world);
-            this.cleanUpToolGroup(groups.shovels, groups.hoes, groups.shears);
-            this.cleanUpToolGroup(groups.pickaxes, groups.shovels, groups.axes);
-            this.cleanUpToolGroup(groups.axes, groups.combat, groups.pickaxes);
-            if(groups.shovels.hasOnlyTools()) this.cleanUpToolGroup(groups.shovels, groups.pickaxes, groups.axes);
-            if(groups.hoes.hasOnlyTools()) this.cleanUpToolGroup(groups.hoes, groups.pickaxes, groups.axes);
-            if(groups.axes.hasOnlyTools()) this.cleanUpToolGroup(groups.axes, groups.pickaxes);
-        }
-        this.cleanUpMisc();
+    /** Step 2, in a player's inventory: clean up tool groups and merge them. */
+    private void cleanUpPlayerToolGroups() {
+        this.cleanUpToolGroup(groups.shears, groups.hoes, groups.world);
+        this.cleanUpToolGroup(groups.hoes, groups.shears, groups.shovels);
+        this.cleanUpToolGroup(groups.shovels, groups.hoes, groups.shears);
+        this.cleanUpToolGroup(groups.pickaxes, groups.axes, groups.shovels, groups.consumables);
+        this.cleanUpToolGroup(groups.axes, groups.pickaxes, groups.combat, groups.consumables);
+        if(lists.REDSTONE_COMPONENTS.size() > 2) this.giveExtraToolsFromAndTo(groups.pickaxes, groups.redstone);
+        else if(lists.REDSTONE_COMPONENTS.size() > 0) tryCombiningTwoGroups(groups.pickaxes, groups.redstone);
+        if(lists.SHULKER_BOXES.size() > 1 && !tryCombiningTwoGroups(groups.pickaxes, groups.containers)) this.giveExtraToolsFromAndTo(groups.pickaxes, groups.containers);
+        if(lists.ORE_BLOCKS.size() > 2  && !tryCombiningTwoGroups(groups.pickaxes, groups.rareMinerals)) this.giveExtraToolsFromAndTo(groups.pickaxes, groups.rareMinerals);
+        this.giveExtraToolsFromAndTo(groups.combat, groups.consumables);
+        this.giveExtraToolsFromAndTo(groups.axes, groups.combat, groups.consumables);
+        this.giveExtraToolsFromAndTo(groups.shovels, groups.pickaxes);
+    }
 
-        // Step 3: Try merging groups' lists into rows, if possible
-        for (SortingGroup group : groups.all()) group.tryFormingRows();
+    /** Step 2, in a container: clean up tool groups and merge them. */
+    private void cleanUpContainerToolGroups() {
+        this.cleanUpToolGroup(groups.shears, groups.hoes, groups.world, groups.shovels);
+        this.cleanUpToolGroup(groups.hoes, groups.shears, groups.shovels, groups.world);
+        this.cleanUpToolGroup(groups.shovels, groups.hoes, groups.shears);
+        this.cleanUpToolGroup(groups.pickaxes, groups.shovels, groups.axes);
+        this.cleanUpToolGroup(groups.axes, groups.combat, groups.pickaxes);
+        if(groups.shovels.hasOnlyTools()) this.cleanUpToolGroup(groups.shovels, groups.pickaxes, groups.axes);
+        if(groups.hoes.hasOnlyTools()) this.cleanUpToolGroup(groups.hoes, groups.pickaxes, groups.axes);
+        if(groups.axes.hasOnlyTools()) this.cleanUpToolGroup(groups.axes, groups.pickaxes);
     }
 
     private static boolean tryCombiningTwoGroups(SortingGroup groupThatReceives, SortingGroup groupThatGives) {
@@ -410,111 +420,9 @@ public final class InventorySorter {
         int size = hotbar.size();
         if(size == 9) return;
         SortingDebug.log(() -> "[ INVENTORY SORTING ] ---- CLEANING HOTBAR -----");
-
-        // If no weapon, try adding an axe:
-        if(!hotbar.hasAxe() && groups.axes.getNumTools() > 0) {
-            if(groups.axes.hasOnlyTools()) {
-                hotbar.addSlot(groups.axes.takeBestTool());
-                if(tryCombiningTwoGroups(hotbar, groups.axes)) return;
-            }
-            else if(groups.axes.canGiveawayTools() || groups.axes.size() % 9 != 0) hotbar.addSlot(groups.axes.takeBestTool());
-        }
-        if(hotbar.size() >= 9) return;
-
-        // If still some space, and still no pickaxe, try adding one, and try combining groups:
-        if(!hotbar.hasPickaxe() && groups.pickaxes.getNumTools() > 0) {
-            if(tryCombiningTwoGroups(hotbar, groups.pickaxes)) return;
-            else if(groups.pickaxes.hasOnlyTools()) {
-                hotbar.addSlot(groups.pickaxes.takeBestTool());
-                if(tryCombiningTwoGroups(hotbar, groups.pickaxes)) return;
-            }
-            else if(groups.pickaxes.canGiveawayTools()) hotbar.addSlot(groups.pickaxes.takeBestTool());
-            else if(groups.pickaxes.size() + hotbar.size() < 9 && (hotbar.hasCombatItems() || groups.combat.size() == 0)) hotbar.mergeWithOtherGroup(groups.pickaxes);
-            // A lone pickaxe joins the hotbar, unless it and its blocks make whole rows, which hotbar cycling swaps in:
-            else if(groups.pickaxes.size() % 9 != 0) hotbar.addSlot(groups.pickaxes.takeBestTool());
-        }
-        if(hotbar.size() >= 9) return;
-
-        // If still some space, and still no axe, try adding one:
-        if(!hotbar.hasAxe() && groups.axes.canGiveawayTools()) hotbar.addSlot(groups.axes.takeBestTool());
-        if(hotbar.size() >= 9) return;
-        if(hotbar.hasAxe() && tryCombiningTwoGroups(hotbar, groups.axes)) return;
-
-        // If in deep dark:
-        if(situation.inDeepDark()) {
-            this.giveExtraToolsFromAndTo(groups.hoes, hotbar);
-            if(hotbar.size() >= 9) return;
-            this.giveExtraToolsFromAndTo(groups.shears, hotbar);
-            if(hotbar.size() >= 9) return;
-        }
-
-        // If still space, try smartly adding tools and blocks to hotbar:
-        if(!hotbar.hasBuildingItems()) {
-            if(groups.axes.size() > 0 && hotbar.size() + groups.axes.size() <= 9) hotbar.mergeWithOtherGroup(groups.axes);
-            else if(groups.axes.hasOnlyTools() || (!hotbar.hasAxe() && groups.axes.canGiveawayTools())) {
-                this.giveExtraToolsFromAndTo(groups.axes, hotbar);
-                if(tryCombiningTwoGroups(hotbar, groups.axes)) return;
-            }
-            if(hotbar.size() >= 9) return;
-
-            if(hotbar.size() + groups.pickaxes.size() <= 9) hotbar.mergeWithOtherGroup(groups.pickaxes);
-            else if(groups.pickaxes.hasOnlyTools() || (!hotbar.hasPickaxe() && groups.pickaxes.canGiveawayTools())) {
-                this.giveExtraToolsFromAndTo(groups.pickaxes, hotbar);
-                if(tryCombiningTwoGroups(hotbar, groups.pickaxes)) return;
-            }
-            if(hotbar.size() >= 9) return;
-
-            if(hotbar.size() + groups.shovels.size() <= 9) hotbar.mergeWithOtherGroup(groups.shovels);
-            else if(groups.shovels.getNumTools() > 0) {
-                this.giveExtraToolsFromAndTo(groups.shovels, hotbar);
-                if(tryCombiningTwoGroups(hotbar, groups.shovels)) return;
-            }
-            if(hotbar.size() >= 9) return;
-
-            if(groups.shears.getNumTools() > 0) {
-                this.giveExtraToolsFromAndTo(groups.shears, hotbar);
-                if(tryCombiningTwoGroups(hotbar, groups.shears)) return;
-            }
-            if(hotbar.size() >= 9) return;
-
-            if(groups.hoes.getNumTools() > 0) {
-                this.giveExtraToolsFromAndTo(groups.hoes, hotbar);
-                if(tryCombiningTwoGroups(hotbar, groups.hoes)) return;
-            }
-            if(hotbar.size() >= 9) return;
-            if(!hotbar.hasBuildingItems()) {
-                if(hotbar.hasPickaxe() && groups.pickaxes.size() - groups.pickaxes.getNumTools() > 0) {
-                    SortingDebug.log(() -> "  Will add pickaxe blocks to hotbar!");
-                    if(!hotbar.addSlots(groups.pickaxes.tryTakingExactNumSlots(9 - hotbar.size(), groups.pickaxes.size() > 9, false)))
-                        hotbar.addSlots(groups.pickaxes.takeFirstSlots(9 - hotbar.size(), true, true));
-                }
-
-                if(hotbar.hasAxe() && hotbar.size() < 9 && groups.axes.size() - groups.axes.getNumTools() > 0) {
-                    SortingDebug.log(() -> "  Will add wood blocks to hotbar!");
-                    if(!hotbar.addSlots(groups.axes.tryTakingExactNumSlots(9 - hotbar.size(), groups.axes.size() > 9, false)))
-                        hotbar.addSlots(groups.axes.takeFirstSlots(9 - hotbar.size(), true, true));
-                }
-            }
-        }
-        else {
-            if(hotbar.hasPickaxe() && tryCombiningTwoGroups(hotbar, groups.pickaxes)) return;
-            if(hotbar.hasAxe() && tryCombiningTwoGroups(hotbar, groups.axes)) return;
-            if(hotbar.size() < 9) this.giveExtraToolsFromAndTo(groups.pickaxes, hotbar);
-            if(hotbar.size() < 9) this.giveExtraToolsFromAndTo(groups.axes, hotbar);
-            if(hotbar.size() < 9) this.giveExtraToolsFromAndTo(groups.shovels, hotbar);
-            if(hotbar.size() < 9) this.giveExtraToolsFromAndTo(groups.hoes, hotbar);
-        }
-
-        // Try adding combat items to hotbar:
-        this.giveExtraToolsFromAndTo(groups.combat, hotbar);
-        if(hotbar.size() >= 9) return;
-        if(tryCombiningTwoGroups(hotbar, groups.consumables)) if(hotbar.size() >= 9) return;
-        if(tryCombiningTwoGroups(hotbar, groups.combat)) if(hotbar.size() >= 9) return;
-        if(hotbar.size() < 9 && hotbar.hasCombatItems()) {
-            if(groups.combat.getNumTools() > 0 && hotbar.size() + groups.combat.getNumTools() <= 9) hotbar.addSlots(groups.combat.takeAllTools());
-            if(groups.consumables.size() > 0 && hotbar.size() + groups.consumables.size() <= 9) hotbar.mergeWithOtherGroup(groups.consumables);
-        }
-        if(hotbar.size() >= 9) return;
+        if(this.addFirstTools()) return;
+        if(hotbar.hasBuildingItems() ? this.addExtraTools() : this.addToolsAndTheirBlocks()) return;
+        if(this.addCombatItems()) return;
 
         // If hotbar has items, but no food, try to add some:
         if(size > 2 && size < 8 && (groups.consumables.size() == 1 || groups.consumables.size() > 3) && !hotbar.hasAtLeastOneConsumable()) {
@@ -522,6 +430,125 @@ public final class InventorySorter {
             hotbar.addSlots(groups.consumables.takeFirstSlots(numConsumablesToGive, true));
         }
         SortingDebug.log(hotbar::toString);
+    }
+
+    /** An axe and a pickaxe first (and the deep dark's hoes and shears); true once the hotbar is done. */
+    private boolean addFirstTools() {
+        // If no weapon, try adding an axe:
+        if(!hotbar.hasAxe() && groups.axes.getNumTools() > 0) {
+            if(groups.axes.hasOnlyTools()) {
+                hotbar.addSlot(groups.axes.takeBestTool());
+                if(tryCombiningTwoGroups(hotbar, groups.axes)) return true;
+            }
+            else if(groups.axes.canGiveawayTools() || groups.axes.size() % 9 != 0) hotbar.addSlot(groups.axes.takeBestTool());
+        }
+        if(hotbar.size() >= 9) return true;
+        if(this.addFirstPickaxe()) return true;
+        if(hotbar.size() >= 9) return true;
+
+        // If still some space, and still no axe, try adding one:
+        if(!hotbar.hasAxe() && groups.axes.canGiveawayTools()) hotbar.addSlot(groups.axes.takeBestTool());
+        if(hotbar.size() >= 9) return true;
+        if(hotbar.hasAxe() && tryCombiningTwoGroups(hotbar, groups.axes)) return true;
+
+        // If in deep dark:
+        if(situation.inDeepDark()) {
+            this.giveExtraToolsFromAndTo(groups.hoes, hotbar);
+            if(hotbar.size() >= 9) return true;
+            this.giveExtraToolsFromAndTo(groups.shears, hotbar);
+            return hotbar.size() >= 9;
+        }
+        return false;
+    }
+
+    /** If still some space, and still no pickaxe, try adding one, and try combining groups; true once the hotbar is done. */
+    private boolean addFirstPickaxe() {
+        if(hotbar.hasPickaxe() || groups.pickaxes.getNumTools() <= 0) return false;
+        if(tryCombiningTwoGroups(hotbar, groups.pickaxes)) return true;
+        else if(groups.pickaxes.hasOnlyTools()) {
+            hotbar.addSlot(groups.pickaxes.takeBestTool());
+            return tryCombiningTwoGroups(hotbar, groups.pickaxes);
+        }
+        else if(groups.pickaxes.canGiveawayTools()) hotbar.addSlot(groups.pickaxes.takeBestTool());
+        else if(groups.pickaxes.size() + hotbar.size() < 9 && (hotbar.hasCombatItems() || groups.combat.size() == 0)) hotbar.mergeWithOtherGroup(groups.pickaxes);
+        // A lone pickaxe joins the hotbar, unless it and its blocks make whole rows, which hotbar cycling swaps in:
+        else if(groups.pickaxes.size() % 9 != 0) hotbar.addSlot(groups.pickaxes.takeBestTool());
+        return false;
+    }
+
+    /** Without building blocks: whole tool groups that fit, or their extra tools, then their blocks; true once the hotbar is done. */
+    private boolean addToolsAndTheirBlocks() {
+        if(this.addToolGroups()) return true;
+        if(!hotbar.hasBuildingItems()) {
+            if(hotbar.hasPickaxe() && groups.pickaxes.size() - groups.pickaxes.getNumTools() > 0) {
+                SortingDebug.log(() -> "  Will add pickaxe blocks to hotbar!");
+                if(!hotbar.addSlots(groups.pickaxes.tryTakingExactNumSlots(9 - hotbar.size(), groups.pickaxes.size() > 9, false)))
+                    hotbar.addSlots(groups.pickaxes.takeFirstSlots(9 - hotbar.size(), true, true));
+            }
+
+            if(hotbar.hasAxe() && hotbar.size() < 9 && groups.axes.size() - groups.axes.getNumTools() > 0) {
+                SortingDebug.log(() -> "  Will add wood blocks to hotbar!");
+                if(!hotbar.addSlots(groups.axes.tryTakingExactNumSlots(9 - hotbar.size(), groups.axes.size() > 9, false)))
+                    hotbar.addSlots(groups.axes.takeFirstSlots(9 - hotbar.size(), true, true));
+            }
+        }
+        return false;
+    }
+
+    /** Axes, pickaxes, shovels, shears and hoes in turn; true once the hotbar is done. */
+    private boolean addToolGroups() {
+        if(groups.axes.size() > 0 && hotbar.size() + groups.axes.size() <= 9) hotbar.mergeWithOtherGroup(groups.axes);
+        else if(groups.axes.hasOnlyTools() || (!hotbar.hasAxe() && groups.axes.canGiveawayTools())) {
+            this.giveExtraToolsFromAndTo(groups.axes, hotbar);
+            if(tryCombiningTwoGroups(hotbar, groups.axes)) return true;
+        }
+        if(hotbar.size() >= 9) return true;
+
+        if(hotbar.size() + groups.pickaxes.size() <= 9) hotbar.mergeWithOtherGroup(groups.pickaxes);
+        else if(groups.pickaxes.hasOnlyTools() || (!hotbar.hasPickaxe() && groups.pickaxes.canGiveawayTools())) {
+            this.giveExtraToolsFromAndTo(groups.pickaxes, hotbar);
+            if(tryCombiningTwoGroups(hotbar, groups.pickaxes)) return true;
+        }
+        if(hotbar.size() >= 9) return true;
+
+        if(hotbar.size() + groups.shovels.size() <= 9) hotbar.mergeWithOtherGroup(groups.shovels);
+        else if(groups.shovels.getNumTools() > 0 && this.giveExtraToolsAndCombine(groups.shovels)) return true;
+        if(hotbar.size() >= 9) return true;
+
+        if(groups.shears.getNumTools() > 0 && this.giveExtraToolsAndCombine(groups.shears)) return true;
+        if(hotbar.size() >= 9) return true;
+
+        if(groups.hoes.getNumTools() > 0 && this.giveExtraToolsAndCombine(groups.hoes)) return true;
+        return hotbar.size() >= 9;
+    }
+
+    private boolean giveExtraToolsAndCombine(ToolSortingGroup group) {
+        this.giveExtraToolsFromAndTo(group, hotbar);
+        return tryCombiningTwoGroups(hotbar, group);
+    }
+
+    /** With building blocks: groups that complete the hotbar's row, or extra tools; true once the hotbar is done. */
+    private boolean addExtraTools() {
+        if(hotbar.hasPickaxe() && tryCombiningTwoGroups(hotbar, groups.pickaxes)) return true;
+        if(hotbar.hasAxe() && tryCombiningTwoGroups(hotbar, groups.axes)) return true;
+        if(hotbar.size() < 9) this.giveExtraToolsFromAndTo(groups.pickaxes, hotbar);
+        if(hotbar.size() < 9) this.giveExtraToolsFromAndTo(groups.axes, hotbar);
+        if(hotbar.size() < 9) this.giveExtraToolsFromAndTo(groups.shovels, hotbar);
+        if(hotbar.size() < 9) this.giveExtraToolsFromAndTo(groups.hoes, hotbar);
+        return false;
+    }
+
+    /** Combat items and consumables; true once the hotbar is done. */
+    private boolean addCombatItems() {
+        this.giveExtraToolsFromAndTo(groups.combat, hotbar);
+        if(hotbar.size() >= 9) return true;
+        if(tryCombiningTwoGroups(hotbar, groups.consumables) && hotbar.size() >= 9) return true;
+        if(tryCombiningTwoGroups(hotbar, groups.combat) && hotbar.size() >= 9) return true;
+        if(hotbar.size() < 9 && hotbar.hasCombatItems()) {
+            if(groups.combat.getNumTools() > 0 && hotbar.size() + groups.combat.getNumTools() <= 9) hotbar.addSlots(groups.combat.takeAllTools());
+            if(groups.consumables.size() > 0 && hotbar.size() + groups.consumables.size() <= 9) hotbar.mergeWithOtherGroup(groups.consumables);
+        }
+        return hotbar.size() >= 9;
     }
 
     /**
@@ -594,28 +621,13 @@ public final class InventorySorter {
     }
 
     private void cleanUpToolGroup(ToolSortingGroup groupToCleanUp, ToolSortingGroup firstChoice, SortingGroup secondChoice, SortingGroup lastChoice) {
-        boolean hasOnlyBlocks = groupToCleanUp.getNumTools() == 0 && groupToCleanUp.size() > 0 && groupToCleanUp.size() % 9 != 0 && (groupToCleanUp.size() < 9 || groupToCleanUp.size() % 9 <= 2);
-        boolean hasOnlyTools = groupToCleanUp.hasOnlyTools() && groupToCleanUp.size() % 9 != 0 && (groupToCleanUp.size() < 6 || groupToCleanUp.size() % 9 <= 2);
+        boolean hasOnlyBlocks = hasOnlyAFewBlocks(groupToCleanUp), hasOnlyTools = hasOnlyAFewTools(groupToCleanUp);
         if(groupToCleanUp.size() >= ((hasOnlyBlocks || hasOnlyTools) ? 6 : 4)) return;
         SortingDebug.log(() -> "           -> " + groupToCleanUp.GROUP_NAME + " - Cleaning up tool group!");
 
-        if(firstChoice != null && firstChoice.size() > 0 && firstChoice.getNumTools() > 0) {
-            if (tryCombiningTwoGroups(firstChoice, groupToCleanUp)) return;
-            else if (hasOnlyTools && tryCombiningTwoGroups(groupToCleanUp, firstChoice)) return;
-            else if (hasOnlyTools && groupToCleanUp.size() + firstChoice.size() <= 9) {
-                firstChoice.mergeWithOtherGroup(groupToCleanUp);
-                return;
-            }
-        }
-
-        if(secondChoice != null && groupToCleanUp.size() > 0 && secondChoice.size() > 0 && (!(secondChoice instanceof ToolSortingGroup secondToolChoice) || secondToolChoice.getNumTools() > 0)){
-            if (tryCombiningTwoGroups(secondChoice, groupToCleanUp)) return;
-            else if (hasOnlyTools && tryCombiningTwoGroups(groupToCleanUp, secondChoice)) return;
-            else if (hasOnlyTools && groupToCleanUp.size() + secondChoice.size() <= 9) {
-                secondChoice.mergeWithOtherGroup(groupToCleanUp);
-                return;
-            }
-        }
+        if(firstChoice != null && firstChoice.size() > 0 && firstChoice.getNumTools() > 0 && tryJoining(firstChoice, groupToCleanUp, hasOnlyTools)) return;
+        if(secondChoice != null && groupToCleanUp.size() > 0 && secondChoice.size() > 0 && (!(secondChoice instanceof ToolSortingGroup secondToolChoice) || secondToolChoice.getNumTools() > 0)
+                && tryJoining(secondChoice, groupToCleanUp, hasOnlyTools)) return;
 
         if(firstChoice != null && firstChoice.size() > 0 && (firstChoice.size() + groupToCleanUp.size() <= 9 || hasOnlyBlocks)) {
             if (secondChoice != null && tryCombiningTwoGroups(secondChoice, groupToCleanUp)) return;
@@ -624,6 +636,23 @@ public final class InventorySorter {
             return;
         }
 
+        this.giveToLastChoice(groupToCleanUp, lastChoice, hasOnlyBlocks);
+    }
+
+    /** No tools, and blocks that make less than a row past whole ones. */
+    private static boolean hasOnlyAFewBlocks(ToolSortingGroup group) {
+        int size = group.size();
+        return group.getNumTools() == 0 && size > 0 && size % 9 != 0 && (size < 9 || size % 9 <= 2);
+    }
+
+    /** Only tools, fewer than six, or a few past whole rows. */
+    private static boolean hasOnlyAFewTools(ToolSortingGroup group) {
+        int size = group.size();
+        return group.hasOnlyTools() && size % 9 != 0 && (size < 6 || size % 9 <= 2);
+    }
+
+    /** The last resort: the last choice, if it completes its row; then, for blocks only, the last choice or the random items. */
+    private void giveToLastChoice(ToolSortingGroup groupToCleanUp, SortingGroup lastChoice, boolean hasOnlyBlocks) {
         if(lastChoice != null && lastChoice.size() > 0 && (lastChoice.size() + groupToCleanUp.size() <= 9 || hasOnlyBlocks))
             if(tryCombiningTwoGroups(lastChoice, groupToCleanUp)) return;
 
@@ -632,6 +661,17 @@ public final class InventorySorter {
             if (lastChoice != null && groupToCleanUp.size() > 0 && lastChoice.size() > 0) lastChoice.mergeWithOtherGroup(groupToCleanUp);
             else groups.random.mergeWithOtherGroup(groupToCleanUp);
         }
+    }
+
+    /** A small tool group joins a group whose row it completes, or, being only tools, takes it in or joins it if both fit a row. */
+    private static boolean tryJoining(SortingGroup choice, ToolSortingGroup groupToCleanUp, boolean hasOnlyTools) {
+        if (tryCombiningTwoGroups(choice, groupToCleanUp)) return true;
+        if (hasOnlyTools && tryCombiningTwoGroups(groupToCleanUp, choice)) return true;
+        if (hasOnlyTools && groupToCleanUp.size() + choice.size() <= 9) {
+            choice.mergeWithOtherGroup(groupToCleanUp);
+            return true;
+        }
+        return false;
     }
 
     private void giveExtraToolsFromAndTo(ToolSortingGroup groupToCleanUp, SortingGroup firstChoice) {

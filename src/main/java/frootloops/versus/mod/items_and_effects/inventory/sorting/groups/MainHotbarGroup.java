@@ -10,6 +10,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.Potion;
 import net.minecraft.world.item.alchemy.Potions;
@@ -20,6 +21,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Predicate;
 
 /**
  * The player's hotbar: one slot per role (main weapon, pickaxe, axe, extra weapon, food, potion, clutch item, light
@@ -117,116 +119,126 @@ public class MainHotbarGroup extends SortingGroup {
     }
 
     public ItemSlot tryInsertingSlot(ItemSlot slot, boolean isInDeepDark, boolean isInNether, boolean isInWater) {
-        if(slot.stack().is(ItemTags.SWORDS) || (isInDeepDark && slot.stack().is(ItemTags.HOES))) {
-            boolean isBetterWeapon = this.mainWeaponSlot == null || ItemOrdering.shouldGoBefore(slot, mainWeaponSlot, true);
-            if(isInDeepDark && this.mainWeaponSlot != null) {
-                boolean isInsertingHoe = slot.stack().is(ItemTags.HOES);
-                if(isInsertingHoe && !mainWeaponSlot.stack().is(ItemTags.HOES)) isBetterWeapon = true;
-                if(!isInsertingHoe && mainWeaponSlot.stack().is(ItemTags.HOES)) isBetterWeapon = false;
-            }
-            if(isBetterWeapon) {
-                ItemSlot itemSlotToReturn = this.mainWeaponSlot;
+        ItemStack stack = slot.stack();
+        if(isMainWeapon(stack, isInDeepDark)) {
+            if(this.isBetterMainWeapon(slot, isInDeepDark)) {
+                ItemSlot replaced = this.mainWeaponSlot;
                 this.mainWeaponSlot = slot;
-                return this.logInsert(slot, itemSlotToReturn, "main weapon");
+                return this.logInsert(slot, replaced, "main weapon");
             }
         }
         else if(slot.isWeaponOrShield()) {
             if(this.extraWeaponSlot == null || ItemOrdering.shouldGoBefore(slot, extraWeaponSlot, true)) {
-                ItemSlot itemSlotToReturn = this.extraWeaponSlot;
+                ItemSlot replaced = this.extraWeaponSlot;
                 this.extraWeaponSlot = slot;
-                return this.logInsert(slot, itemSlotToReturn, "weapon");
+                return this.logInsert(slot, replaced, "weapon");
             }
         }
         else if(slot.isFood()) {
             if(this.foodSlot == null || ItemOrdering.shouldGoBefore(slot, foodSlot)) {
-                ItemSlot itemSlotToReturn = this.foodSlot;
+                ItemSlot replaced = this.foodSlot;
                 this.foodSlot = slot;
-                return this.logInsert(slot, itemSlotToReturn, "food");
+                return this.logInsert(slot, replaced, "food");
             }
         }
-        else if(!this.hasExcellentPotion && slot.stack().has(DataComponents.POTION_CONTENTS)) {
-            Optional<Holder<Potion>> potionID = slot.stack().getComponents().get(DataComponents.POTION_CONTENTS).potion();
-            if(potionID.isEmpty()) return slot;
-            boolean isExcellentPotion = (potionID.get() == Potions.LONG_FIRE_RESISTANCE || potionID.get() == Potions.STRONG_STRENGTH || potionID.get() == Potions.STRONG_SWIFTNESS);
-            boolean isGoodPotion = isExcellentPotion || potionID.get() == Potions.FIRE_RESISTANCE || potionID.get() == Potions.STRENGTH || potionID.get() == Potions.LONG_STRENGTH || potionID.get() == Potions.SWIFTNESS || potionID.get() == Potions.LONG_SWIFTNESS || potionID.get() == Potions.HEALING || potionID.get() == Potions.STRONG_HEALING || potionID.get() == Potions.REGENERATION || potionID.get() == Potions.STRONG_REGENERATION || potionID.get() == Potions.LONG_REGENERATION || potionID.get() == Potions.STRONG_TURTLE_MASTER || potionID.get() == Potions.LONG_TURTLE_MASTER || potionID.get() == CustomPotions.HASTE_STRONG;
-            // Situational potions:
-            if(isInNether) isExcellentPotion = (potionID.get() == Potions.FIRE_RESISTANCE || potionID.get() == CustomPotions.FIRE_RESISTANCE_STRONG);
-            if(isInWater) isExcellentPotion = (potionID.get() == Potions.WATER_BREATHING || potionID.get() == Potions.LONG_WATER_BREATHING);
-            if(this.potionSlot == null || (isExcellentPotion && !this.hasExcellentPotion) || (isGoodPotion && !this.hasGoodPotion)) {
-                ItemSlot itemSlotToReturn = this.potionSlot;
-                this.potionSlot = slot;
-                this.hasGoodPotion = isGoodPotion || isExcellentPotion;
-                this.hasExcellentPotion = isExcellentPotion;
-                return this.logInsert(slot, itemSlotToReturn, "potion");
-            }
-        }
-        else if(slot.stack().is(Items.TORCH) || slot.stack().is(Items.SOUL_TORCH) || slot.stack().is(Items.LANTERN) || slot.stack().is(Items.SOUL_LANTERN)) {
-            if(this.lightSlot == null || this.lightSlot.stack().getCount() < slot.stack().getCount()) {
-                ItemSlot itemSlotToReturn = this.lightSlot;
+        else if(!this.hasExcellentPotion && stack.has(DataComponents.POTION_CONTENTS)) return this.tryInsertingPotion(slot, isInNether, isInWater);
+        else if(isLightSource(stack)) {
+            if(this.lightSlot == null || this.lightSlot.stack().getCount() < stack.getCount()) {
+                ItemSlot replaced = this.lightSlot;
                 this.lightSlot = slot;
-                return this.logInsert(slot, itemSlotToReturn, "light source");
+                return this.logInsert(slot, replaced, "light source");
             }
         }
-        else if(slot.itemType() == ItemType.TOTEMS && (this.clutchItem == null || this.clutchItem.itemType() != ItemType.TOTEMS)) {
-            ItemSlot itemSlotToReturn = this.clutchItem;
-            this.clutchItem = slot;
-            return this.logInsert(slot, itemSlotToReturn, "totem, for clutch item");
-        }
-        else if(slot.itemType() == ItemType.GAPPLES && (this.clutchItem == null || ItemOrdering.shouldGoBefore(slot, clutchItem))) {
-            ItemSlot itemSlotToReturn = this.clutchItem;
-            this.clutchItem = slot;
-            return this.logInsert(slot, itemSlotToReturn, "gapple, for clutch item");
-        }
-        else if(isInDeepDark) {
-            if(slot.itemType() == ItemType.SHEARS) {
-                ItemSlot itemSlotToReturn = this.clutchItem;
-                this.clutchItem = slot;
-                return this.logInsert(slot, itemSlotToReturn, "deep dark clutch item");
-            }
-            else if(slot.stack().getItem() instanceof BlockItem blockItem && blockItem.getBlock().defaultBlockState().is(BlockTags.OCCLUDES_VIBRATION_SIGNALS)) {
-                if(blockSlot == null || blockSlot.stack().getCount() <= slot.stack().getCount()) {
-                    ItemSlot itemSlotToReturn = this.blockSlot;
-                    this.blockSlot = slot;
-                    this.isBlockSlotLocked = true;
-                    return this.logInsert(slot, itemSlotToReturn, "deep dark block");
-                }
-            }
-            else if(slot.isUsedToClutch() && (clutchItem == null || (clutchItem.itemType() != ItemType.SHEARS && ItemOrdering.shouldGoBefore(slot, clutchItem)))) {
-                ItemSlot itemSlotToReturn = this.clutchItem;
-                this.clutchItem = slot;
-                return this.logInsert(slot, itemSlotToReturn, "deep dark clutch item");
+        else if(slot.itemType() == ItemType.TOTEMS && (this.clutchItem == null || this.clutchItem.itemType() != ItemType.TOTEMS)) return this.takeClutchItem(slot, "totem, for clutch item");
+        else if(slot.itemType() == ItemType.GAPPLES && (this.clutchItem == null || ItemOrdering.shouldGoBefore(slot, clutchItem))) return this.takeClutchItem(slot, "gapple, for clutch item");
+        else if(isInDeepDark && occludesVibrations(stack)) {
+            if(blockSlot == null || blockSlot.stack().getCount() <= stack.getCount()) {
+                ItemSlot replaced = this.blockSlot;
+                this.blockSlot = slot;
+                this.isBlockSlotLocked = true;
+                return this.logInsert(slot, replaced, "deep dark block");
             }
         }
-        else if(isInNether) {
-            if(slot.stack().is(Items.POWDER_SNOW_BUCKET) || slot.stack().is(Items.WARPED_FUNGUS_ON_A_STICK)) {
-                ItemSlot itemSlotToReturn = this.clutchItem;
-                this.clutchItem = slot;
-                return this.logInsert(slot, itemSlotToReturn, "nether clutch item");
-            }
-            else if(slot.isUsedToClutch() && (clutchItem == null || (!clutchItem.stack().is(Items.POWDER_SNOW_BUCKET) && !clutchItem.stack().is(Items.WARPED_FUNGUS_ON_A_STICK) && ItemOrdering.shouldGoBefore(slot, clutchItem)))) {
-                ItemSlot itemSlotToReturn = this.clutchItem;
-                this.clutchItem = slot;
-                return this.logInsert(slot, itemSlotToReturn, "nether clutch item");
-            }
+        else return this.tryInsertingClutchItem(slot, isInDeepDark, isInNether, isInWater);
+        return slot;
+    }
+
+    /** Swords, and hoes in the deep dark, where they break sculk fast. */
+    private static boolean isMainWeapon(ItemStack stack, boolean isInDeepDark) {
+        return stack.is(ItemTags.SWORDS) || (isInDeepDark && stack.is(ItemTags.HOES));
+    }
+
+    private static boolean isLightSource(ItemStack stack) {
+        return stack.is(Items.TORCH) || stack.is(Items.SOUL_TORCH) || stack.is(Items.LANTERN) || stack.is(Items.SOUL_LANTERN);
+    }
+
+    private static boolean occludesVibrations(ItemStack stack) {
+        return stack.getItem() instanceof BlockItem blockItem && blockItem.getBlock().defaultBlockState().is(BlockTags.OCCLUDES_VIBRATION_SIGNALS);
+    }
+
+    /** A sword beats the main weapon if it ranks before it; in the deep dark, a hoe beats any sword, and a sword no hoe. */
+    private boolean isBetterMainWeapon(ItemSlot slot, boolean isInDeepDark) {
+        if(this.mainWeaponSlot == null) return true;
+        if(isInDeepDark) {
+            boolean isInsertingHoe = slot.stack().is(ItemTags.HOES), holdsHoe = mainWeaponSlot.stack().is(ItemTags.HOES);
+            if(isInsertingHoe && !holdsHoe) return true;
+            if(!isInsertingHoe && holdsHoe) return false;
         }
-        else if(isInWater) {
-            if(slot.stack().is(Items.FILLED_MAP) || slot.stack().is(Items.MAGMA_BLOCK)) {
-                ItemSlot itemSlotToReturn = this.clutchItem;
-                this.clutchItem = slot;
-                return this.logInsert(slot, itemSlotToReturn, "ocean clutch item");
-            }
-            else if(slot.isUsedToClutch() && (clutchItem == null || (!clutchItem.stack().is(Items.FILLED_MAP) && !clutchItem.stack().is(Items.MAGMA_BLOCK) && ItemOrdering.shouldGoBefore(slot, clutchItem)))) {
-                ItemSlot itemSlotToReturn = this.clutchItem;
-                this.clutchItem = slot;
-                return this.logInsert(slot, itemSlotToReturn, "ocean clutch item");
-            }
-        }
-        else if(slot.isUsedToClutch() && (this.clutchItem == null || ItemOrdering.shouldGoBefore(slot, this.clutchItem))) {
-            ItemSlot itemSlotToReturn = this.clutchItem;
-            this.clutchItem = slot;
-            return this.logInsert(slot, itemSlotToReturn, "clutch item");
+        return ItemOrdering.shouldGoBefore(slot, mainWeaponSlot, true);
+    }
+
+    /**
+     * The potion slot holds the best potion: an excellent one (long fire resistance, strong strength or swiftness; fire
+     * resistance in the Nether, water breathing in water) over a good one, a good one over any other.
+     */
+    private ItemSlot tryInsertingPotion(ItemSlot slot, boolean isInNether, boolean isInWater) {
+        Optional<Holder<Potion>> potionID = slot.stack().getComponents().get(DataComponents.POTION_CONTENTS).potion();
+        if(potionID.isEmpty()) return slot;
+        Holder<Potion> potion = potionID.get();
+        boolean isExcellentPotion = isAny(potion, Potions.LONG_FIRE_RESISTANCE, Potions.STRONG_STRENGTH, Potions.STRONG_SWIFTNESS);
+        boolean isGoodPotion = isExcellentPotion || isAny(potion, Potions.FIRE_RESISTANCE, Potions.STRENGTH, Potions.LONG_STRENGTH, Potions.SWIFTNESS, Potions.LONG_SWIFTNESS,
+                Potions.HEALING, Potions.STRONG_HEALING, Potions.REGENERATION, Potions.STRONG_REGENERATION, Potions.LONG_REGENERATION, Potions.STRONG_TURTLE_MASTER,
+                Potions.LONG_TURTLE_MASTER, CustomPotions.HASTE_STRONG);
+        // Situational potions:
+        if(isInNether) isExcellentPotion = isAny(potion, Potions.FIRE_RESISTANCE, CustomPotions.FIRE_RESISTANCE_STRONG);
+        if(isInWater) isExcellentPotion = isAny(potion, Potions.WATER_BREATHING, Potions.LONG_WATER_BREATHING);
+        if(this.potionSlot == null || (isExcellentPotion && !this.hasExcellentPotion) || (isGoodPotion && !this.hasGoodPotion)) {
+            ItemSlot replaced = this.potionSlot;
+            this.potionSlot = slot;
+            this.hasGoodPotion = isGoodPotion || isExcellentPotion;
+            this.hasExcellentPotion = isExcellentPotion;
+            return this.logInsert(slot, replaced, "potion");
         }
         return slot;
+    }
+
+    @SafeVarargs
+    private static boolean isAny(Holder<Potion> potion, Holder<Potion>... potions) {
+        for(Holder<Potion> candidate : potions) if(potion == candidate) return true;
+        return false;
+    }
+
+    /**
+     * The clutch item: what saves a fall, or, where the place calls for it, what saves the player there (shears in the
+     * deep dark, powder snow or a warped fungus on a stick in the Nether, a map or magma in water), which nothing else
+     * replaces.
+     */
+    private ItemSlot tryInsertingClutchItem(ItemSlot slot, boolean isInDeepDark, boolean isInNether, boolean isInWater) {
+        Predicate<ItemSlot> favoured;
+        String role;
+        if(isInDeepDark) { favoured = s -> s.itemType() == ItemType.SHEARS; role = "deep dark clutch item"; }
+        else if(isInNether) { favoured = s -> s.stack().is(Items.POWDER_SNOW_BUCKET) || s.stack().is(Items.WARPED_FUNGUS_ON_A_STICK); role = "nether clutch item"; }
+        else if(isInWater) { favoured = s -> s.stack().is(Items.FILLED_MAP) || s.stack().is(Items.MAGMA_BLOCK); role = "ocean clutch item"; }
+        else { favoured = s -> false; role = "clutch item"; }
+        if(favoured.test(slot)) return this.takeClutchItem(slot, role);
+        if(slot.isUsedToClutch() && (clutchItem == null || (!favoured.test(clutchItem) && ItemOrdering.shouldGoBefore(slot, clutchItem)))) return this.takeClutchItem(slot, role);
+        return slot;
+    }
+
+    private ItemSlot takeClutchItem(ItemSlot slot, String role) {
+        ItemSlot replaced = this.clutchItem;
+        this.clutchItem = slot;
+        return this.logInsert(slot, replaced, role);
     }
 
     /** Logs a slot taking a role in the hotbar, and returns the slot it replaced. */
@@ -266,17 +278,21 @@ public class MainHotbarGroup extends SortingGroup {
                     return this.logInsert(slot, slotToReplace, "extra weapon");
                 }
             }
-            else if(slot.itemType() == ItemType.BLOCK_FULL || slot.itemType() == ItemType.BLOCK_WORKSTATION) {
-                if(this.blockSlot == null) {
-                    this.blockSlot = slot;
-                    return this.logInsert(slot, null, "block");
-                }
-                else if(!isBlockSlotLocked && !blockSlot.stack().is(ItemTags.WOOL) && !ItemOrdering.shouldGoBefore(blockSlot, slot)) {
-                    ItemSlot oldBlockSlot = blockSlot;
-                    this.blockSlot = slot;
-                    return this.logInsert(slot, oldBlockSlot, "block");
-                }
-            }
+            else if(slot.itemType() == ItemType.BLOCK_FULL || slot.itemType() == ItemType.BLOCK_WORKSTATION) return this.tryTakingBlock(slot);
+        }
+        return slot;
+    }
+
+    /** The building block: the first full block, then any that ranks before it, unless it is wool or locked by the deep dark. */
+    private ItemSlot tryTakingBlock(ItemSlot slot) {
+        if(this.blockSlot == null) {
+            this.blockSlot = slot;
+            return this.logInsert(slot, null, "block");
+        }
+        else if(!isBlockSlotLocked && !blockSlot.stack().is(ItemTags.WOOL) && !ItemOrdering.shouldGoBefore(blockSlot, slot)) {
+            ItemSlot oldBlockSlot = blockSlot;
+            this.blockSlot = slot;
+            return this.logInsert(slot, oldBlockSlot, "block");
         }
         return slot;
     }

@@ -227,36 +227,12 @@ public class SortedInventoryOutput {
                 ItemSlot other = this.get(row, i);
                 boolean isSameGroup = i >= this.currentSlotsColStart;
                 boolean isHotbar = this.isPlayerInventory && row == 0;
-                boolean mustGoBefore = slot != null && ((isSameGroup && other == null) || slot.shouldAlwaysGoBefore(other, !isHotbar)) && (other != null && !other.shouldAlwaysGoBefore(slot, !isHotbar));
+                boolean mustGoBefore = mustGoBefore(slot, other, isSameGroup, isHotbar);
                 if(mustGoBefore && SortingDebug.ENABLED) VersusMod.MOD_LOGGER.warn("                               - Will swap at column " + i + "! Should " + slot + " always go before " + other + "? " + slot.shouldAlwaysGoBefore(other, !isHotbar));
                 if(mustGoBefore) {
-
                     // Move back to not separate similar items:
-                    if(!slot.isVerySimilarTo(other, isSameGroup)) {
-                        if (i > 0 && this.get(row, i - 1).isVerySimilarTo(other, isSameGroup)) {
-                            int j;
-                            for (j = i - 1; j >= 0; j--)
-                                if (!this.get(row, j).isVerySimilarTo(other, isSameGroup)) break;
-                            i = Math.max(0, j);
-                            other = this.get(row, i);
-                        }
-                    }
-
-                    // Place item:
-                    if(SortingDebug.ENABLED) VersusMod.MOD_LOGGER.warn("                                 Setting slot (" + this.currentRow + ", " + i + ") as " + slot + ", replacing " + other + " (Must: " + mustGoBefore + ")");
-                    invSlots[row * 9 + i] = slot;
-                    slot = other;
-
-                    // Update group index start, if moved item to index before current group start:
-                    if(!isSameGroup) this.currentSlotsColStart++;
-
-                    // Move items to the right:
-                    for(int k = i + 1; k < column + 1; k++) {
-                        other = invSlots[row * 9 + k];
-                        if(SortingDebug.ENABLED) VersusMod.MOD_LOGGER.warn("                                 Moving down slot (" + this.currentRow + ", " + k + ") as " + slot + (slot == null ? "" : " of type " + slot.itemType()) + ", replacing " + other + (other == null ? "" : " of type " + other.itemType()));
-                        invSlots[row * 9 + k] = slot;
-                        slot = other;
-                    }
+                    i = this.startOfSimilarItems(row, i, slot, other, isSameGroup);
+                    this.insertShiftingRight(row, i, column, slot, isSameGroup);
                     return true; // Exit: we successfully placed the item
                 }
             }
@@ -265,6 +241,39 @@ public class SortedInventoryOutput {
         if(SortingDebug.ENABLED) VersusMod.MOD_LOGGER.warn("                   List item " + this.slotsToAdd.size() + " - Setting slot (" + this.currentRow + ", " + this.currentCol + ") as " + slot);
         invSlots[row * 9 + column] = slot;
         return true;
+    }
+
+    /** Whether the slot must go before the one already at a column: always, or into a gap in its own group, unless that one must go first. */
+    private static boolean mustGoBefore(ItemSlot slot, ItemSlot other, boolean isSameGroup, boolean isHotbar) {
+        return slot != null && ((isSameGroup && other == null) || slot.shouldAlwaysGoBefore(other, !isHotbar)) && (other != null && !other.shouldAlwaysGoBefore(slot, !isHotbar));
+    }
+
+    /** The column to insert at so as not to separate items very similar to the one at column {@code i}. */
+    private int startOfSimilarItems(int row, int i, ItemSlot slot, ItemSlot other, boolean isSameGroup) {
+        if(slot.isVerySimilarTo(other, isSameGroup) || i <= 0 || !this.get(row, i - 1).isVerySimilarTo(other, isSameGroup)) return i;
+        int j;
+        for (j = i - 1; j >= 0; j--)
+            if (!this.get(row, j).isVerySimilarTo(other, isSameGroup)) break;
+        return Math.max(0, j);
+    }
+
+    /** Puts the slot at column {@code i}, moving the items from there up to {@code column} one to the right. */
+    private void insertShiftingRight(int row, int i, int column, ItemSlot slot, boolean isSameGroup) {
+        ItemSlot other = this.get(row, i);
+        if(SortingDebug.ENABLED) VersusMod.MOD_LOGGER.warn("                                 Setting slot (" + this.currentRow + ", " + i + ") as " + slot + ", replacing " + other + " (Must: true)");
+        invSlots[row * 9 + i] = slot;
+        slot = other;
+
+        // Update group index start, if moved item to index before current group start:
+        if(!isSameGroup) this.currentSlotsColStart++;
+
+        // Move items to the right:
+        for(int k = i + 1; k < column + 1; k++) {
+            other = invSlots[row * 9 + k];
+            if(SortingDebug.ENABLED) VersusMod.MOD_LOGGER.warn("                                 Moving down slot (" + this.currentRow + ", " + k + ") as " + slot + (slot == null ? "" : " of type " + slot.itemType()) + ", replacing " + other + (other == null ? "" : " of type " + other.itemType()));
+            invSlots[row * 9 + k] = slot;
+            slot = other;
+        }
     }
 
     public ItemSlot get(int row, int column){

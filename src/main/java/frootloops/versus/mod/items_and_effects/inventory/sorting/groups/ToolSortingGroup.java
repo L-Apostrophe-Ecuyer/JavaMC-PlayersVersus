@@ -176,11 +176,20 @@ public class ToolSortingGroup extends SimpleSortingGroup {
     public List<ItemSlot> tryTakingExactNumSlots(int numSlotsToTake, boolean withTool, boolean startFromEnd) {
         if(!withTool) return super.tryTakingExactNumSlots(numSlotsToTake, false, startFromEnd);
         if(this.size() == 0) return new ArrayList<>();
+        List<ItemSlot> slotList = this.takeAllThatFits(numSlotsToTake);
+        final int startIndex = startFromEnd ? sortedItemLists.length - 1 : 0;
+        final int endIndex = startFromEnd ? 0 : sortedItemLists.length - 1;
+        final int increment = startFromEnd ? -1 : 1;
+        if(slotList == null) slotList = this.takeOneMatchingList(numSlotsToTake, startIndex, endIndex, increment);
+        if(slotList == null) slotList = this.takeTwoMatchingLists(numSlotsToTake, startIndex, endIndex, increment);
+        return slotList == null ? new ArrayList<>() : slotList;
+    }
+
+    /** First pass, the trivial cases: only the tools, only the other items, or everything; null if none fits. */
+    private List<ItemSlot> takeAllThatFits(int numSlotsToTake) {
         int numItems = this.numItems();
         int numTools = this.getNumTools();
-        withTool = numTools > 0;
-
-        // First pass: trivial cases
+        boolean withTool = numTools > 0;
         //  - Check if we should return nothing but the tools:
         if(withTool && numItems == 0 && numTools == numSlotsToTake) return this.takeAllTools();
         //  - Check if we should return nothing but the other items:
@@ -192,11 +201,12 @@ public class ToolSortingGroup extends SimpleSortingGroup {
             slotList.addAll(this.takeTools(numSlotsToTake - numItems));
             return slotList;
         }
+        return null;
+    }
 
-        // Second pass: if there's a perfect match with a single, return it
-        final int startIndex = startFromEnd ? sortedItemLists.length - 1 : 0;
-        final int endIndex = startFromEnd ? 0 : sortedItemLists.length - 1;
-        final int increment = startFromEnd ? -1 : 1;
+    /** Second pass: a single list that fits exactly, with the tools or alone; null if none. */
+    private List<ItemSlot> takeOneMatchingList(int numSlotsToTake, int startIndex, int endIndex, int increment) {
+        boolean withTool = this.getNumTools() > 0;
         for(int i = startIndex; i != endIndex; i += increment) {
             int sizeOfList = sortedItemLists[i].size();
             if(sizeOfList == 0) continue;
@@ -209,8 +219,11 @@ public class ToolSortingGroup extends SimpleSortingGroup {
                 return sortedItemLists[i].take(numSlotsToTake);
             }
         }
+        return null;
+    }
 
-        // Fourth and final pass: find two lists that, when combined, equal num slots to take
+    /** Final pass: a list's last row with the tools, or two lists' last rows, with tools to make up the difference; null if none. */
+    private List<ItemSlot> takeTwoMatchingLists(int numSlotsToTake, int startIndex, int endIndex, int increment) {
         for(int i = startIndex; i != endIndex; i += increment) {
             int sizeFirst = sortedItemLists[i].size() % 9;
             if(sizeFirst == 0) continue;
@@ -236,7 +249,7 @@ public class ToolSortingGroup extends SimpleSortingGroup {
                 }
             }
         }
-        return new ArrayList<>();
+        return null;
     }
 
     @Override
