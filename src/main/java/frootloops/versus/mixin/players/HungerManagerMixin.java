@@ -111,7 +111,7 @@ public class HungerManagerMixin {
         float playerHealth = player.getHealth();
         // Food doesn't regenerate health into Blight's blighted hearts
         float regenCap = Undeath.regenCap(player);
-        boolean isPlayerSlowlyDying = playerHealth < 20.0f && ((player.isOnFire() && !player.hasEffect(MobEffects.FIRE_RESISTANCE)) || (playerHealth > 1 && player.hasEffect(MobEffects.POISON)));
+        boolean isPlayerSlowlyDying = isSlowlyDying(player, playerHealth);
         boolean canPlayerRegenHealth = player.isHurt() && playerHealth < regenCap && player.level().getGameRules().get(GameRules.NATURAL_HEALTH_REGENERATION);
         boolean canPlayerFastHeal = canPlayerRegenHealth && foodLevel >= FOOD_REQUIRED_FOR_FAST_REGEN && !hasHungerEffect && isPlayerSlowlyDying;
         boolean canPlayerSlowHeal = canPlayerRegenHealth && ((foodLevel >= FOOD_REQUIRED_FOR_FAST_REGEN && !canPlayerFastHeal) || (IS_SLOW_REGEN_ENABLED && foodLevel >= FOOD_REQUIRED_FOR_SLOW_REGEN));
@@ -124,23 +124,26 @@ public class HungerManagerMixin {
         else if (foodLevel == 0 && hasHungerEffect) tickTimer = Math.min(tickTimer, -2);
 
         if(canPlayerFastHeal) {
-            if (tickTimer > REGEN_TIME_FAST) {
-                player.setHealth(Math.min(regenCap, (float) Math.ceil(playerHealth) + 1));
-                tickTimer = 0;
-                exhaustionLevel = (exhaustionLevel + 0.5F)/2.0f;
-                if(saturationLevel > 1.0F) saturationLevel = Math.max(1.0F, saturationLevel - 1.0F);
-                else foodLevel--;
-            }
+            if (tickTimer > REGEN_TIME_FAST) this.regenerateHeart(player, playerHealth, regenCap, true);
         }
         else if(canPlayerSlowHeal) {
-            if (tickTimer > REGEN_TIME_SLOW) {
-                player.setHealth(Math.min(regenCap, (float) Math.ceil(playerHealth) + 1f));
-                tickTimer = 0;
-                exhaustionLevel += 0.25F;
-                if(saturationLevel > 1.0F) saturationLevel = Math.max(1.0F, saturationLevel - 1.0F);
-                else if(foodLevel > 0) foodLevel--;
-            }
+            if (tickTimer > REGEN_TIME_SLOW) this.regenerateHeart(player, playerHealth, regenCap, false);
         }
         else tickTimer = Math.min(tickTimer, 0);
+    }
+
+    /** Burning without fire resistance, or poisoned above one health: what fast regeneration is for. */
+    private static boolean isSlowlyDying(ServerPlayer player, float playerHealth) {
+        return playerHealth < 20.0f && ((player.isOnFire() && !player.hasEffect(MobEffects.FIRE_RESISTANCE)) || (playerHealth > 1 && player.hasEffect(MobEffects.POISON)));
+    }
+
+    /** One health back, paid in saturation, then food: fast regeneration tires more, and costs food even at the last point. */
+    private void regenerateHeart(ServerPlayer player, float playerHealth, float regenCap, boolean fast) {
+        player.setHealth(Math.min(regenCap, (float) Math.ceil(playerHealth) + 1f));
+        tickTimer = 0;
+        if(fast) exhaustionLevel = (exhaustionLevel + 0.5F)/2.0f;
+        else exhaustionLevel += 0.25F;
+        if(saturationLevel > 1.0F) saturationLevel = Math.max(1.0F, saturationLevel - 1.0F);
+        else if(fast || foodLevel > 0) foodLevel--;
     }
 }

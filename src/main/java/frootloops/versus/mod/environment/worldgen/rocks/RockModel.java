@@ -172,8 +172,22 @@ public final class RockModel {
     private void cover() {
         Body body = this.body;
         if (body.cover() <= 0) return;
-        long seed = body.seed();
-        // Each column's highest rock above the ground
+        int[] tops = this.columnTops();
+        List<int[]> covered = new ArrayList<>();
+        for (int x = this.minX + 1; x < this.minX + this.sizeX - 1; x++) {
+            for (int z = this.minZ + 1; z < this.minZ + this.sizeZ - 1; z++) this.coverTop(x, z, tops, covered);
+        }
+        // A layer of earth under the cover, as on the ground around: dirt under grass, packed mud under moss (where moss
+        // doesn't hang over the edge there)
+        for (int[] cell : covered) {
+            int under = this.index(cell[0], cell[1] - 1, cell[2]);
+            if (this.cells[under] == 0 || !RockMaterial.of(this.cells[under] - 1).isRock()) continue;
+            this.cells[under] = (byte) ((cell[3] == 1 ? RockMaterial.MUD : RockMaterial.SOIL).ordinal() + 1);
+        }
+    }
+
+    /** Each column's highest rock above the ground, or {@link #NONE}. */
+    private int[] columnTops() {
         int[] tops = new int[this.sizeX * this.sizeZ];
         Arrays.fill(tops, NONE);
         for (int x = this.minX; x < this.minX + this.sizeX; x++) {
@@ -185,41 +199,40 @@ public final class RockModel {
                 }
             }
         }
-        List<int[]> covered = new ArrayList<>();
-        for (int x = this.minX + 1; x < this.minX + this.sizeX - 1; x++) {
-            for (int z = this.minZ + 1; z < this.minZ + this.sizeZ - 1; z++) {
-                int top = tops[(x - this.minX) * this.sizeZ + (z - this.minZ)];
-                if (top == NONE || top < 1) continue;
-                int level = 0;
-                for (int[] side : SIDES) {
-                    int other = tops[(x + side[0] - this.minX) * this.sizeZ + (z + side[1] - this.minZ)];
-                    if (other != NONE && Math.abs(other - top) <= 1) level++;
-                }
-                double chance = body.cover() * (0.45 + 0.55 * Math.min(1, top / Math.max(4, 0.6 * body.height())));
-                double patch = RockNoise.noise(seed + 40, x / 5.0, top / 5.0, z / 5.0);
-                if (level < 3 || patch >= 2 * chance - 1 + 0.15 * (RockNoise.unit(RockNoise.hash(seed + 41, x, top, z)) - 0.5)) continue;
-                boolean moss = RockNoise.noise(seed + 42, x / 3.5, top / 3.5, z / 3.5) > -0.25;
-                this.cells[this.index(x, top, z)] = (byte) ((moss ? RockMaterial.MOSS : RockMaterial.GRASS).ordinal() + 1);
-                covered.add(new int[]{x, top, z, moss ? 1 : 0});
-                // Over an open side moss hangs a block or two down the face
-                for (int[] side : SIDES) {
-                    int sx = x + side[0], sz = z + side[1];
-                    if (this.filled(sx, top, sz)) continue;
-                    for (int down = 1; down <= 2; down++) {
-                        if (!this.inside(x, top - down, z) || this.cells[this.index(x, top - down, z)] == 0 || this.filled(sx, top - down, sz)) break;
-                        if (RockNoise.unit(RockNoise.hash(seed + 43 + down, x, top - down, z)) < 0.55) {
-                            this.cells[this.index(x, top - down, z)] = (byte) (RockMaterial.MOSS.ordinal() + 1);
-                        }
-                    }
+        return tops;
+    }
+
+    /** Moss or grass on this column's top if it's level and in a patch, noting it in covered. */
+    private void coverTop(int x, int z, int[] tops, List<int[]> covered) {
+        Body body = this.body;
+        long seed = body.seed();
+        int top = tops[(x - this.minX) * this.sizeZ + (z - this.minZ)];
+        if (top == NONE || top < 1) return;
+        int level = 0;
+        for (int[] side : SIDES) {
+            int other = tops[(x + side[0] - this.minX) * this.sizeZ + (z + side[1] - this.minZ)];
+            if (other != NONE && Math.abs(other - top) <= 1) level++;
+        }
+        double chance = body.cover() * (0.45 + 0.55 * Math.min(1, top / Math.max(4, 0.6 * body.height())));
+        double patch = RockNoise.noise(seed + 40, x / 5.0, top / 5.0, z / 5.0);
+        if (level < 3 || patch >= 2 * chance - 1 + 0.15 * (RockNoise.unit(RockNoise.hash(seed + 41, x, top, z)) - 0.5)) return;
+        boolean moss = RockNoise.noise(seed + 42, x / 3.5, top / 3.5, z / 3.5) > -0.25;
+        this.cells[this.index(x, top, z)] = (byte) ((moss ? RockMaterial.MOSS : RockMaterial.GRASS).ordinal() + 1);
+        covered.add(new int[]{x, top, z, moss ? 1 : 0});
+        this.hangMoss(x, top, z, seed);
+    }
+
+    /** Over an open side moss hangs a block or two down the face. */
+    private void hangMoss(int x, int top, int z, long seed) {
+        for (int[] side : SIDES) {
+            int sx = x + side[0], sz = z + side[1];
+            if (this.filled(sx, top, sz)) continue;
+            for (int down = 1; down <= 2; down++) {
+                if (!this.inside(x, top - down, z) || this.cells[this.index(x, top - down, z)] == 0 || this.filled(sx, top - down, sz)) break;
+                if (RockNoise.unit(RockNoise.hash(seed + 43 + down, x, top - down, z)) < 0.55) {
+                    this.cells[this.index(x, top - down, z)] = (byte) (RockMaterial.MOSS.ordinal() + 1);
                 }
             }
-        }
-        // A layer of earth under the cover, as on the ground around: dirt under grass, packed mud under moss (where moss
-        // doesn't hang over the edge there)
-        for (int[] cell : covered) {
-            int under = this.index(cell[0], cell[1] - 1, cell[2]);
-            if (this.cells[under] == 0 || !RockMaterial.of(this.cells[under] - 1).isRock()) continue;
-            this.cells[under] = (byte) ((cell[3] == 1 ? RockMaterial.MUD : RockMaterial.SOIL).ordinal() + 1);
         }
     }
 

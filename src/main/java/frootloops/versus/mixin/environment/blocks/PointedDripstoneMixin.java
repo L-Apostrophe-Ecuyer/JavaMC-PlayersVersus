@@ -54,21 +54,50 @@ public abstract class PointedDripstoneMixin extends Block {
 
 
     private static void dripTickOverhauled(BlockState state, ServerLevel world, BlockPos pos, RandomSource random) {
-
-        Fluid fluid;
         BlockPos.MutableBlockPos mutableBlockPos = pos.mutable();
+        BlockState mutableBlockState = findAbove(world, mutableBlockPos);
+        if(mutableBlockState == null) return;
+        Fluid fluid = dripFluid(world, pos, mutableBlockPos, mutableBlockState);
+
+        // Try to grow the stalagmite:
+        if (fluid == Fluids.WATER) {
+            // An instance method of SpeleothemBlock since 26.3, which PointedDripstoneBlock extends.
+            if (random.nextBoolean()) ((PointedDripstoneBlock) state.getBlock()).growStalactiteOrStalagmiteIfPossible(state, world, pos, random);
+        }
+
+        // Possible skip if lava:
+        else if (fluid == Fluids.LAVA) {
+            if (random.nextBoolean()) return;
+        }
+        else return;
+
+
+        // Check if we can make something down below wet:
+        mutableBlockState = findBelow(world, mutableBlockPos);
+        if(mutableBlockState == null) return;
+        wetBelow(world, pos, mutableBlockPos, mutableBlockState, fluid);
+    }
+
+    /** The first block above that isn't dripstone, at most ten up, or null if there's none. Leaves the position there. */
+    private static BlockState findAbove(ServerLevel world, BlockPos.MutableBlockPos mutableBlockPos) {
         BlockState mutableBlockState = null;
         int maxWorldHeight = world.dimensionType().logicalHeight();
 
         for (int i = 1; i < 11; ++i) {
             mutableBlockPos.move(Direction.UP);
-            if(maxWorldHeight >= mutableBlockPos.getY()) return; // No fluid here.
+            if(maxWorldHeight >= mutableBlockPos.getY()) return null; // No fluid here.
 
             mutableBlockState = world.getBlockState(mutableBlockPos);
             if(mutableBlockState.is(Blocks.DRIPSTONE_BLOCK) || (mutableBlockState.is(Blocks.POINTED_DRIPSTONE) && mutableBlockState.getValue(PointedDripstoneBlock.TIP_DIRECTION) == Direction.UP)) continue;
             break;
         }
 
+        return mutableBlockState;
+    }
+
+    /** What drips from the block above: lava from magma where it's ultrawarm, water from wet blocks (which dry), or a source's fluid. */
+    private static Fluid dripFluid(ServerLevel world, BlockPos pos, BlockPos.MutableBlockPos mutableBlockPos, BlockState mutableBlockState) {
+        Fluid fluid;
         boolean isUltrawarm = WorldTime.ultraWarm(world);
         if(isUltrawarm && mutableBlockState.is(Blocks.MAGMA_BLOCK)) {
             fluid = Fluids.LAVA;
@@ -87,24 +116,15 @@ public abstract class PointedDripstoneMixin extends Block {
             fluid = fluidState.isSource() || (fluidState.getType() == Fluids.LAVA && isUltrawarm) ? fluidState.getType() : Fluids.EMPTY;
         }
 
+        return fluid;
+    }
 
-        // Try to grow the stalagmite:
-        if (fluid == Fluids.WATER) {
-            // An instance method of SpeleothemBlock since 26.3, which PointedDripstoneBlock extends.
-            if (random.nextBoolean()) ((PointedDripstoneBlock) state.getBlock()).growStalactiteOrStalagmiteIfPossible(state, world, pos, random);
-        }
-
-        // Possible skip if lava:
-        else if (fluid == Fluids.LAVA) {
-            if (random.nextBoolean()) return;
-        }
-        else return;
-
-
-        // Check if we can make something down below wet:
+    /** The first block below that isn't air or a hanging dripstone, at most ten down, or null if there's none. Leaves the position there. */
+    private static BlockState findBelow(ServerLevel world, BlockPos.MutableBlockPos mutableBlockPos) {
+        BlockState mutableBlockState = null;
         for (int i = 1; i < 11; ++i) {
             mutableBlockPos.move(Direction.DOWN);
-            if(world.getMinY() <= mutableBlockPos.getY()) return; // No fluid here.
+            if(world.getMinY() <= mutableBlockPos.getY()) return null; // No fluid here.
 
             mutableBlockState = world.getBlockState(mutableBlockPos);
             if(mutableBlockState.isAir()) continue;
@@ -113,6 +133,11 @@ public abstract class PointedDripstoneMixin extends Block {
             break;
         }
 
+        return mutableBlockState;
+    }
+
+    /** The drip fills a cauldron below, or makes the block there wet. */
+    private static void wetBelow(ServerLevel world, BlockPos pos, BlockPos.MutableBlockPos mutableBlockPos, BlockState mutableBlockState, Fluid fluid) {
         Optional<Integer> optionalMoisture;
         if(mutableBlockState.is(Blocks.CAULDRON)) {
             if (fluid == Fluids.WATER) {

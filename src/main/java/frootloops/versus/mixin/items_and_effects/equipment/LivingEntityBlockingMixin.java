@@ -32,6 +32,7 @@ import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 
 @Mixin(LivingEntity.class)
 public abstract class LivingEntityBlockingMixin extends Entity {
@@ -58,104 +59,116 @@ public abstract class LivingEntityBlockingMixin extends Entity {
     // Overwrite, not an injection: parrying changes every step of vanilla's (what bypasses, arrows, the damage, then knockback, thorns and broken shields): one rule injections would scatter over a dozen points.
     @Overwrite
     public float applyItemBlocking(ServerLevel world, DamageSource source, float damageAmount) {
-        if (damageAmount <= 0.0F) {
+        if (damageAmount <= 0.0F) return 0.0F;
+        ItemStack blockingItem = this.getItemBlockingWith();
+        if (blockingItem == null) return 0.0F;
+        BlocksAttacks blocksAttacksComponent = blockingItem.get(DataComponents.BLOCKS_ATTACKS);
+        if (blocksAttacksComponent == null) return 0.0F;
+
+        int levelRiposte = EnchantRegistryHelper.getLevel(this.level(), blockingItem, CustomEnchants.RIPOSTE);
+        int ticksToParry = PARRY_TIME_TICKS + levelRiposte;
+        int useTime =  useItem.getUseDuration((LivingEntity) ((Object)this)) - useItemRemaining;
+        boolean wasAttackParried = useTime <= ticksToParry;
+        boolean doesAttackBypassShield = blocksAttacksComponent.bypassedBy().map(types -> types.contains(source.typeHolder())).orElse(false) && !(wasAttackParried && source.is(DamageTypes.SONIC_BOOM));
+        if (doesAttackBypassShield) return 0.0F;
+
+        // Check if we can repel arrow:
+        if ((!blockingItem.is(ItemTags.SWORDS) || wasAttackParried) && source.getDirectEntity() instanceof AbstractArrow persistentProjectileEntity && persistentProjectileEntity.getPierceLevel() > 0) {
             return 0.0F;
-        } else {
-            ItemStack blockingItem = this.getItemBlockingWith();
-            if (blockingItem == null) {
-                return 0.0F;
-            } else {
-                BlocksAttacks blocksAttacksComponent = blockingItem.get(DataComponents.BLOCKS_ATTACKS);
-                if (blocksAttacksComponent != null) {
-                    int levelRiposte = EnchantRegistryHelper.getLevel(this.level(), blockingItem, CustomEnchants.RIPOSTE);
-                    int ticksToParry = PARRY_TIME_TICKS + levelRiposte;
-                    int useTime =  useItem.getUseDuration((LivingEntity) ((Object)this)) - useItemRemaining;
-                    boolean wasAttackParried = useTime <= ticksToParry;
-                    boolean doesAttackBypassShield = blocksAttacksComponent.bypassedBy().map(types -> types.contains(source.typeHolder())).orElse(false) && !(wasAttackParried && source.is(DamageTypes.SONIC_BOOM));
-                    if (doesAttackBypassShield) return 0.0F;
+        }
 
-                    // Check if we can repel arrow:
-                    if ((!blockingItem.is(ItemTags.SWORDS) || wasAttackParried) && source.getDirectEntity() instanceof AbstractArrow persistentProjectileEntity && persistentProjectileEntity.getPierceLevel() > 0) {
-                        return 0.0F;
-                    }
+        // Get the angle of attack vs blocking:
+        double angle = this.playersVersus$angleOf(source);
 
-                    else {
-                        // Get the angle of attack vs blocking:
-                        double angle = 3.1416F;
-                        if (source.getSourcePosition() != null) {
-                            Vec3 distanceVector = source.getSourcePosition().subtract(this.position());
-                            distanceVector = new Vec3(distanceVector.x, 0.0, distanceVector.z).normalize();
-                            angle = Math.acos(distanceVector.dot(this.calculateViewVector(0.0F, this.getYHeadRot())));
-                        }
+        // Calculate the actual damage reduction amount:
+        float damageTaken = blocksAttacksComponent.resolveBlockedDamage(source, damageAmount, angle);
+        blocksAttacksComponent.hurtBlockingItem(this.level(), blockingItem, (LivingEntity) ((Object)this), this.getUsedItemHand(), damageTaken);
+        if (!source.is(DamageTypeTags.IS_PROJECTILE) && source.getDirectEntity() instanceof LivingEntity livingEntity) this.blockUsingItem(world, livingEntity, source, damageAmount, damageTaken >= damageAmount);
+        if (damageTaken <= 0.0F) return damageTaken;
 
-                        // Calculate the actual damage reduction amount:
-                        float damageTaken = blocksAttacksComponent.resolveBlockedDamage(source, damageAmount, angle);
-                        blocksAttacksComponent.hurtBlockingItem(this.level(), blockingItem, (LivingEntity) ((Object)this), this.getUsedItemHand(), damageTaken);
-                        if (!source.is(DamageTypeTags.IS_PROJECTILE) && source.getDirectEntity() instanceof LivingEntity livingEntity) this.blockUsingItem(world, livingEntity, source, damageAmount, damageTaken >= damageAmount);
-                        if (damageTaken <= 0.0F) return damageTaken;
+        // Thorns will deal damage to the attacker
+        int levelThorns = EnchantRegistryHelper.getLevel(this.level(), blockingItem, Enchantments.THORNS);
+        float reflectedDamage = 0.1F * damageAmount * levelThorns;
 
-                        // Thorns will deal damage to the attacker
-                        int levelThorns = EnchantRegistryHelper.getLevel(this.level(), blockingItem, Enchantments.THORNS);
-                        float reflectedDamage = 0.1F * damageAmount * levelThorns;
+        // Do parrying logic:
+        // If you blocked within 6-9 ticks of an attack, you reflect the attack back (partially)
+        if(wasAttackParried && angle < MAX_ANGLE_TO_BLOCK) {
+            reflectedDamage += this.playersVersus$parry(blockingItem, damageAmount, levelRiposte);
+            damageTaken = damageAmount; // Block all damage
+        }
 
-                        // Do parrying logic:
-                        // If you blocked within 6-9 ticks of an attack, you reflect the attack back (partially)
-                        if(wasAttackParried && angle < MAX_ANGLE_TO_BLOCK) {
-                            if ((LivingEntity) (Object) this instanceof Player player) {
-                                player.getCooldowns().addCooldown(blockingItem, PARRY_TIME_TICKS << 1);
-                                // Only the player hears it, as Player#playNotifySound did (removed in 1.21.11).
-                                if (player instanceof ServerPlayer serverPlayer) serverPlayer.connection.send(new ClientboundSoundPacket(
-                                        BuiltInRegistries.SOUND_EVENT.wrapAsHolder(SoundEvents.EXPERIENCE_ORB_PICKUP), SoundSource.PLAYERS,
-                                        player.getX(), player.getY(), player.getZ(), 0.2F, 1F, player.getRandom().nextLong()));
-                            }
-                            if(levelRiposte > 0f) reflectedDamage += 0.2F * damageAmount * levelRiposte;
-                            ((LivingEntity) ((Object) this)).stopUsingItem();
-                            damageTaken = damageAmount; // Block all damage
-                        }
+        // Deal extra knockback and reflect damage onto attacker:
+        if((wasAttackParried || reflectedDamage > 0.0f) && damageTaken > 0.0F && source.getDirectEntity() instanceof LivingEntity attacker && !attacker.equals(this)) {
+            this.playersVersus$riposte(source, attacker, wasAttackParried, reflectedDamage);
+        }
+        else if(this.level() instanceof ServerLevel serverWorld && source.getDirectEntity() instanceof LivingEntity attacker) {
+            this.playersVersus$breakGuard(serverWorld, attacker, wasAttackParried);
+        }
+        return damageTaken;
+    }
 
-                        // Deal extra knockback and reflect damage onto attacker:
-                        if((wasAttackParried || reflectedDamage > 0.0f) && damageTaken > 0.0F && source.getDirectEntity() instanceof LivingEntity attacker && !attacker.equals(this)) {
-                            double extraKnockbackStrength = wasAttackParried ? 0.8 : 0.4;
-                            if(reflectedDamage > 0 && source.getMsgId() != "thorns") {
-                                if (this.isAlwaysTicking() && (LivingEntity) (Object) this instanceof Player player) attacker.hurtServer((ServerLevel) this.level(), this.damageSources().playerAttack(player), reflectedDamage);
-                                else attacker.hurtServer((ServerLevel) this.level(), this.damageSources().mobAttack((LivingEntity) ((Object)this)), reflectedDamage);
-                            }
-                            attacker.knockback(extraKnockbackStrength, this.getX() - attacker.getX(), this.getZ() - attacker.getZ(), source, reflectedDamage);
-                        }
+    /** The angle between where this faces and where the attack came from, flat; half a turn if it came from nowhere. */
+    @Unique
+    private double playersVersus$angleOf(DamageSource source) {
+        double angle = 3.1416F;
+        if (source.getSourcePosition() != null) {
+            Vec3 distanceVector = source.getSourcePosition().subtract(this.position());
+            distanceVector = new Vec3(distanceVector.x, 0.0, distanceVector.z).normalize();
+            angle = Math.acos(distanceVector.dot(this.calculateViewVector(0.0F, this.getYHeadRot())));
+        }
+        return angle;
+    }
 
-                        else if(this.level() instanceof ServerLevel serverWorld && source.getDirectEntity() instanceof LivingEntity attacker) {
-                            float weaponDisableForBlocking = attacker.getSecondsToDisableBlocking();
+    /** A parry: the blocking item cools down (a player hears it), this stops blocking, and Riposte adds to the damage reflected, which it returns. */
+    @Unique
+    private float playersVersus$parry(ItemStack blockingItem, float damageAmount, int levelRiposte) {
+        if ((LivingEntity) (Object) this instanceof Player player) {
+            player.getCooldowns().addCooldown(blockingItem, PARRY_TIME_TICKS << 1);
+            // Only the player hears it, as Player#playNotifySound did (removed in 1.21.11).
+            if (player instanceof ServerPlayer serverPlayer) serverPlayer.connection.send(new ClientboundSoundPacket(
+                    BuiltInRegistries.SOUND_EVENT.wrapAsHolder(SoundEvents.EXPERIENCE_ORB_PICKUP), SoundSource.PLAYERS,
+                    player.getX(), player.getY(), player.getZ(), 0.2F, 1F, player.getRandom().nextLong()));
+        }
+        ((LivingEntity) ((Object) this)).stopUsingItem();
+        return levelRiposte > 0f ? 0.2F * damageAmount * levelRiposte : 0f;
+    }
 
-                            // For player, disable shield:
-                            if(this.isAlwaysTicking() && (LivingEntity) (Object) this instanceof Player player) {
-                                player.resetAttackStrengthTicker();
-                                if(!wasAttackParried) disableBlocking(player, 2 + (int)(20f * weaponDisableForBlocking));
-                            }
+    /** The attacker is knocked back, harder after a parry, and takes the damage reflected (unless it was thorns). */
+    @Unique
+    private void playersVersus$riposte(DamageSource source, LivingEntity attacker, boolean wasAttackParried, float reflectedDamage) {
+        double extraKnockbackStrength = wasAttackParried ? 0.8 : 0.4;
+        if(reflectedDamage > 0 && source.getMsgId() != "thorns") {
+            if (this.isAlwaysTicking() && (LivingEntity) (Object) this instanceof Player player) attacker.hurtServer((ServerLevel) this.level(), this.damageSources().playerAttack(player), reflectedDamage);
+            else attacker.hurtServer((ServerLevel) this.level(), this.damageSources().mobAttack((LivingEntity) ((Object)this)), reflectedDamage);
+        }
+        attacker.knockback(extraKnockbackStrength, this.getX() - attacker.getX(), this.getZ() - attacker.getZ(), source, reflectedDamage);
+    }
 
-                            // Check if mob was blocking shield and the shield is now disabled:
-                            else if(weaponDisableForBlocking > 0.0f && (LivingEntity) (Object) this instanceof Mob mob){
-                                ItemStack shieldItemStack = mob.getOffhandItem();
-                                if(mob.isPersistenceRequired() || serverWorld.getRandom().nextDouble() < 0.1) {
-                                    ItemEntity itemEntity = new ItemEntity(this.level(), this.getX(), this.getY(), this.getZ(), shieldItemStack.copy());
-                                    itemEntity.setPickUpDelay(40);
-                                    serverWorld.addFreshEntity(itemEntity);
-                                }
-                                shieldItemStack.setCount(0);
+    /** A blow that wasn't parried: a player's attack resets and their blocking is disabled; a mob's shield, struck by an axe, breaks (and may drop). */
+    @Unique
+    private void playersVersus$breakGuard(ServerLevel serverWorld, LivingEntity attacker, boolean wasAttackParried) {
+        float weaponDisableForBlocking = attacker.getSecondsToDisableBlocking();
 
-                                // Stop blocking
-                                mob.playSound(SoundEvents.SHIELD_BREAK.value(), 0.8F, 1.0F);
-                                mob.setPose(Pose.STANDING);
-                                mob.releaseUsingItem();
-                            }
-                        }
+        // For player, disable shield:
+        if(this.isAlwaysTicking() && (LivingEntity) (Object) this instanceof Player player) {
+            player.resetAttackStrengthTicker();
+            if(!wasAttackParried) disableBlocking(player, 2 + (int)(20f * weaponDisableForBlocking));
+        }
 
-                        // Return:
-                        return damageTaken;
-                    }
-                } else {
-                    return 0.0F;
-                }
+        // Check if mob was blocking shield and the shield is now disabled:
+        else if(weaponDisableForBlocking > 0.0f && (LivingEntity) (Object) this instanceof Mob mob){
+            ItemStack shieldItemStack = mob.getOffhandItem();
+            if(mob.isPersistenceRequired() || serverWorld.getRandom().nextDouble() < 0.1) {
+                ItemEntity itemEntity = new ItemEntity(this.level(), this.getX(), this.getY(), this.getZ(), shieldItemStack.copy());
+                itemEntity.setPickUpDelay(40);
+                serverWorld.addFreshEntity(itemEntity);
             }
+            shieldItemStack.setCount(0);
+
+            // Stop blocking
+            mob.playSound(SoundEvents.SHIELD_BREAK.value(), 0.8F, 1.0F);
+            mob.setPose(Pose.STANDING);
+            mob.releaseUsingItem();
         }
     }
 

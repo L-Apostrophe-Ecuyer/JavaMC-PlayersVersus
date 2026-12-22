@@ -14,12 +14,14 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Monster;
 import frootloops.versus.mod.mobs.hostile.overworld.PaleZombieEntity;
 import net.minecraft.world.entity.monster.zombie.Zombie;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Constant;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
@@ -95,61 +97,59 @@ public abstract class ZombieMixin extends Monster {
         boolean haDifficultyBonusFromDepth = random.nextFloat() < (difficulty + worldDepthExtraDifficulty);
 
         int rand = random.nextInt(150);
-        if (haDifficultyBonusFromDepth) {
-            if(rand % 2 == 0 || rand % 7 == 0) {
-                this.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
-                this.getItemBySlot(EquipmentSlot.CHEST).setDamageValue(rand + 80);
-            }
-            if(rand % 3 == 0 || rand % 8 == 0) {
-                this.setItemSlot(EquipmentSlot.LEGS, new ItemStack(Items.IRON_LEGGINGS));
-                this.getItemBySlot(EquipmentSlot.LEGS).setDamageValue(rand + 80);
-            }
-            if((rand % 4 == 0 || rand % 9 == 0) && this.getY() < 56) {
-                this.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
-                this.getItemBySlot(EquipmentSlot.HEAD).setDamageValue(rand + 80);
-            }
-            if(rand % 5 == 0) {
-                this.setItemSlot(EquipmentSlot.FEET, new ItemStack(Items.IRON_BOOTS));
-                this.getItemBySlot(EquipmentSlot.FEET).setDamageValue(rand + 80);
-            }
-            if(rand % 13 == 0 && depth > 64) {
-                this.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.DIAMOND_CHESTPLATE));
-                this.getItemBySlot(EquipmentSlot.CHEST).setDamageValue(rand + 384);
-                this.setDropChance(EquipmentSlot.CHEST, 0.08F);
-            }
-
-            boolean isDeepInCave = this.convertsInWater() && this.blockPosition().getY() < 28;
-            if(isDeepInCave) {
-                this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(24.0f);
-                this.setHealth(24.0f);
-            }
-
-            if (isDeepInCave && rand % 23 == 0) {
-                this.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.EXPERIENCE_BOTTLE, 1 + random.nextInt(5)));
-                this.setDropChance(EquipmentSlot.OFFHAND, 1F);
-            }
-
-            PaleZombieEntity.giveWornTool((Zombie) (Object) this, rand, isDeepInCave);
-            if(rand < 90) this.setDropChance(EquipmentSlot.MAINHAND, 0.15F);
-        }
-        else if(rand <= 55) {
-
-            if(rand % 4 == 0) this.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.OAK_LOG,  random.nextInt(4) + rand/4));
-            else if(rand % 5 == 0) this.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.OAK_PLANKS,  random.nextInt(12) + rand/2));
-            else if(rand % 7 == 0) this.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.BRICK,  random.nextInt(8) + rand));
-            else if(rand % 11 == 0) this.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.BRICK,  random.nextInt(6) + rand));
-            else this.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.COPPER_INGOT,  random.nextInt(4)));
-            this.setDropChance(EquipmentSlot.OFFHAND, 0.8F);
-        }
-        else {
-            this.setHealth(16.0f);
-        }
+        if (haDifficultyBonusFromDepth) this.playersVersus$armForTheDepths(random, rand, depth);
+        else if(rand <= 55) this.playersVersus$carryMaterials(random, rand);
+        else this.setHealth(16.0f);
 
         // Bit less attack damage when wielding weapons:
         if(this.getItemBySlot(EquipmentSlot.MAINHAND).isDamageableItem()) {
             AttributeInstance entityAttributeInstance = this.getAttribute(Attributes.ATTACK_DAMAGE);
             entityAttributeInstance.setBaseValue(1.0);
         }
+    }
+
+    /** Armour, worn and more of it the deeper; deep in caves more health, experience bottles sometimes, and a worn tool. */
+    @Unique
+    private void playersVersus$armForTheDepths(RandomSource random, int rand, float depth) {
+        if(rand % 2 == 0 || rand % 7 == 0) this.playersVersus$wear(EquipmentSlot.CHEST, Items.IRON_CHESTPLATE, rand + 80);
+        if(rand % 3 == 0 || rand % 8 == 0) this.playersVersus$wear(EquipmentSlot.LEGS, Items.IRON_LEGGINGS, rand + 80);
+        if((rand % 4 == 0 || rand % 9 == 0) && this.getY() < 56) this.playersVersus$wear(EquipmentSlot.HEAD, Items.IRON_HELMET, rand + 80);
+        if(rand % 5 == 0) this.playersVersus$wear(EquipmentSlot.FEET, Items.IRON_BOOTS, rand + 80);
+        if(rand % 13 == 0 && depth > 64) {
+            this.playersVersus$wear(EquipmentSlot.CHEST, Items.DIAMOND_CHESTPLATE, rand + 384);
+            this.setDropChance(EquipmentSlot.CHEST, 0.08F);
+        }
+
+        boolean isDeepInCave = this.convertsInWater() && this.blockPosition().getY() < 28;
+        if(isDeepInCave) {
+            this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(24.0f);
+            this.setHealth(24.0f);
+        }
+
+        if (isDeepInCave && rand % 23 == 0) {
+            this.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.EXPERIENCE_BOTTLE, 1 + random.nextInt(5)));
+            this.setDropChance(EquipmentSlot.OFFHAND, 1F);
+        }
+
+        PaleZombieEntity.giveWornTool((Zombie) (Object) this, rand, isDeepInCave);
+        if(rand < 90) this.setDropChance(EquipmentSlot.MAINHAND, 0.15F);
+    }
+
+    /** Building materials in the off hand, likely dropped. */
+    @Unique
+    private void playersVersus$carryMaterials(RandomSource random, int rand) {
+        if(rand % 4 == 0) this.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.OAK_LOG,  random.nextInt(4) + rand/4));
+        else if(rand % 5 == 0) this.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.OAK_PLANKS,  random.nextInt(12) + rand/2));
+        else if(rand % 7 == 0) this.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.BRICK,  random.nextInt(8) + rand));
+        else if(rand % 11 == 0) this.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.BRICK,  random.nextInt(6) + rand));
+        else this.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.COPPER_INGOT,  random.nextInt(4)));
+        this.setDropChance(EquipmentSlot.OFFHAND, 0.8F);
+    }
+
+    @Unique
+    private void playersVersus$wear(EquipmentSlot slot, Item item, int damage) {
+        this.setItemSlot(slot, new ItemStack(item));
+        this.getItemBySlot(slot).setDamageValue(damage);
     }
 
     /** 2% of zombies are babies (vanilla's 5%). */
