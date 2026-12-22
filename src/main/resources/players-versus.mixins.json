@@ -31,6 +31,8 @@
     "enchantments.EnchantmentBottleMixin",
 
     "environment.worldgen.ChunkNoiseSamplerMixin",
+    "environment.worldgen.RangeChoiceFunctionMixin",
+    "environment.worldgen.MultiNoiseBiomeSourceMixin",
     "environment.worldgen.WorldPresetsMixin",
     "environment.worldgen.WorldPresetServerDefaultMixin",
     "environment.worldgen.TreeFeatureMixin",

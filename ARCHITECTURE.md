@@ -91,6 +91,11 @@ of the game's test helper is creative whatever its game mode is set to: a test o
 - `VanillaBiomes` changes eight of vanilla's biomes for every world type, not only this one, with one Fabric biome
   modification (`players-versus:0_vanilla_biomes`). Fabric applies a phase's modifications in order of id path, so
   that one runs first and the spawns and features others add land on top of it.
+- Three things take less work than they would and give the same result; the first two in every world type. A density choice
+  between heights samples each branch only at the heights that choose it (`density/HeightChoiceSampler`). A chunk's biomes
+  are searched a column at a time (`biome/ColumnBiomes`). A rock formation's bodies are only worked out once it is known
+  to stand (`RockTemplate.places`). So put a costly density function inside a choice by height, and a high river's inside a
+  choice by distance (`VersusTerrain.widest`).
 - Debugging: `/pvwg probe` (what the generator thinks of where you stand), `/pvwg bench <radius>`, `/pvwg rock <id>`;
   headless `runWorldgenSmoke` and its census.
 

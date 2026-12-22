@@ -95,8 +95,27 @@ public final class RockTemplate {
         return reach;
     }
 
+    /**
+     * Where a body of a formation stands, from the formation's middle, and what draws it. Known without working the body out,
+     * which is most of a plan's work: a formation tried in the wrong place never does it.
+     */
+    record Place(BodySpec spec, long seed, int dx, int dz) {
+
+        Body body() {
+            double height = this.spec.height.pick(RockNoise.hash(this.seed, 1)), radius = this.spec.radius.pick(RockNoise.hash(this.seed, 2));
+            Body body = this.spec.shape.body(this.seed, height, radius);
+            if (this.spec.cover != null) body = body.withCover(this.spec.cover);
+            return body.at(this.dx, this.dz);
+        }
+    }
+
     public RockPlan plan(long seed) {
-        List<Body> bodies = new ArrayList<>();
+        return new RockPlan(this.places(seed).stream().map(Place::body).toList(), this.palette);
+    }
+
+    /** Where the bodies of {@link #plan} stand, in its order. */
+    List<Place> places(long seed) {
+        List<Place> places = new ArrayList<>();
         for (int index = 0; index < this.bodies.size(); index++) {
             BodySpec spec = this.bodies.get(index);
             long specSeed = RockNoise.hash(seed, 1000 + index);
@@ -104,17 +123,14 @@ public final class RockTemplate {
             double turn = 2 * Math.PI * RockNoise.unit(RockNoise.hash(specSeed, 2));
             for (int copy = 0; copy < count; copy++) {
                 long bodySeed = RockNoise.hash(specSeed, 10 + copy);
-                double height = spec.height.pick(RockNoise.hash(bodySeed, 1)), radius = spec.radius.pick(RockNoise.hash(bodySeed, 2));
                 double away = spec.distance.pick(RockNoise.hash(bodySeed, 3));
                 // Copies stand around the middle, each in its own part of the circle, unless the angle is given
                 double angle = spec.angle != null ? Math.toRadians(spec.angle.pick(RockNoise.hash(bodySeed, 4)))
                         : turn + 2 * Math.PI * (copy + 0.7 * (RockNoise.unit(RockNoise.hash(bodySeed, 4)) - 0.5)) / count;
-                Body body = spec.shape.body(bodySeed, height, radius);
-                if (spec.cover != null) body = body.withCover(spec.cover);
-                bodies.add(body.at((int) Math.round(away * Math.cos(angle)), (int) Math.round(away * Math.sin(angle))));
+                places.add(new Place(spec, bodySeed, (int) Math.round(away * Math.cos(angle)), (int) Math.round(away * Math.sin(angle))));
             }
         }
-        return new RockPlan(List.copyOf(bodies), this.palette);
+        return places;
     }
 
     // Reading

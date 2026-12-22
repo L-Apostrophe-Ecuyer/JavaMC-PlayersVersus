@@ -15,7 +15,7 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSeriali
 
 /**
  * One body of a rock formation ({@link RockFormationStructure}): its template, the formation's seed and its own place
- * in it, which is all it saves; its model is built again from those when it is first needed, and kept while the piece
+ * in it, which is all it saves; its model is built from those when it is first needed, and kept while the piece
  * is, as each chunk it reaches asks it for that chunk's columns (from the generator's threads at once, so it is built
  * under a lock).
  */
@@ -25,10 +25,14 @@ public class RockFormationPiece extends StructurePiece {
     private final long seed;
     private final int body;
     private final int originX, originZ, anchorY;
+    /** The body, from when the piece is made until its model is; {@code null} in a loaded piece, which works it out again. */
+    private RockPlan.Body made;
     private RockModel model;
 
     public RockFormationPiece(RockTemplate rock, long seed, int body, int originX, int originZ, int anchorY) {
-        super(CustomWorldgen.ROCK_FORMATION_PIECE, 0, box(rock.plan(seed).bodies().get(body), originX, originZ, anchorY));
+        RockPlan.Body made = rock.places(seed).get(body).body();
+        super(CustomWorldgen.ROCK_FORMATION_PIECE, 0, box(made, originX, originZ, anchorY));
+        this.made = made;
         this.rock = rock;
         this.seed = seed;
         this.body = body;
@@ -65,7 +69,10 @@ public class RockFormationPiece extends StructurePiece {
     }
 
     private synchronized RockModel model() {
-        if (this.model == null) this.model = RockModel.build(this.rock.plan(this.seed).bodies().get(this.body));
+        if (this.model == null) {
+            this.model = RockModel.build(this.made != null ? this.made : this.rock.places(this.seed).get(this.body).body());
+            this.made = null;
+        }
         return this.model;
     }
 

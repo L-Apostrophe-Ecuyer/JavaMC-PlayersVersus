@@ -380,12 +380,12 @@ public class VersusTerrain extends FabricDynamicRegistryProvider {
 
         /** The distance from the river's middle, interpolated on the terrain's cells. */
         private DensityFunction fromMiddle() {
-            return interpolated(ours("high_river")).abs();
+            return cache(interpolated(ours("high_river")).abs());
         }
 
         /** How deep a layer's surface is under the ground's nominal surface. */
         private DensityFunction depthAtSurface(River river) {
-            return interpolated(DensityFunctions.sliceY(ours("depth"), river.y));
+            return cache(interpolated(DensityFunctions.sliceY(ours("depth"), river.y)));
         }
 
         /**
@@ -472,8 +472,18 @@ public class VersusTerrain extends FabricDynamicRegistryProvider {
         private DensityFunction valley(River river, DensityFunction across, River lower) {
             int bottom = river.y - river.bed;
             DensityFunction opened = below(across, 0, across, k(NO_CUT));
-            return heights(bottom, HIGH_RIVER_VALLEY_MAX_Y, heights(bottom, river.y + 1, overLower(river, lower, k(NO_CUT), opened), opened),
-                    k(NO_CUT));
+            return heights(bottom, HIGH_RIVER_VALLEY_MAX_Y, positive(widest(river).sub(fromMiddle()),
+                    heights(bottom, river.y + 1, overLower(river, lower, k(NO_CUT), opened), opened), k(NO_CUT)), k(NO_CUT));
+        }
+
+        /**
+         * The half width a layer's valley doesn't reach at any height, by column: {@link #fullHalfWidth} with each of its terms at
+         * its most, and a little more. A chunk the river stays this far from never works out the valley by height.
+         */
+        private DensityFunction widest(River river) {
+            double flare = river.flare / DEPTH_PER_BLOCK * (HIGH_RIVER_FLARE_DEPTH / 2 + HIGH_RIVER_RIM_HEIGHT);
+            return activity(river).mul(max(k(0), depthAtSurface(river).add(k(HIGH_RIVER_RIM_HEIGHT)).mul(k(river.widening / DEPTH_PER_BLOCK)))
+                    .add(k(river.halfWidth + flare + 0.001)));
         }
 
         /**

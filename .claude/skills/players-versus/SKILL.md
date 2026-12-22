@@ -27,9 +27,7 @@ type, the generated data, and the porting checklist. The README says what the mo
 - `data/minecraft/...` overrides change vanilla's own world types too, not only the Players Versus one.
 - Unit tests cannot create `ItemStack`s (components bind only when data loads): use a game test, and list a new game
   test class in `src/gametest/resources/fabric.mod.json`.
-- Known failures on the base: `BlightTest.theShakeBeginsBeforeItsFullAndPeaksWhenItIs`,
-  `EndermanShulkerCarrierTest.twoToFourInAHundredCarryAShulker`, the game test
-  `a_fully_blighted_player_is_blighted_to_death_and_rises`.
+- The test helper's mock player is creative whatever its mode is set to; for a survival one see `BlightGameTest`.
 
 ## Known issues (not fixed: each changes behaviour, so it is the owner's call)
 
